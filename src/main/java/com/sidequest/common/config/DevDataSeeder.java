@@ -9,6 +9,9 @@ import com.sidequest.account.entity.VerificationStatus;
 import com.sidequest.account.repository.ProfileRepository;
 import com.sidequest.account.repository.StudentVerificationRepository;
 import com.sidequest.account.repository.UserRepository;
+import com.sidequest.admin.entity.Report;
+import com.sidequest.admin.entity.ReportTargetType;
+import com.sidequest.admin.repository.ReportRepository;
 import com.sidequest.community.entity.GuildRank;
 import com.sidequest.community.entity.Review;
 import com.sidequest.community.repository.GuildRankRepository;
@@ -51,6 +54,7 @@ public class DevDataSeeder implements CommandLineRunner {
 	private final QuestAcceptanceRepository acceptanceRepository;
 	private final ReviewRepository reviewRepository;
 	private final StudentVerificationRepository verificationRepository;
+	private final ReportRepository reportRepository;
 
 	@Override
 	@Transactional
@@ -101,7 +105,7 @@ public class DevDataSeeder implements CommandLineRunner {
 		createQuest(bea, printing, "Printing help needed!",
 				"We need someone to print 3 copies of our 20-page group report and bring them to room 301.",
 				QuestSize.SMALL, "50", "Library", 1, QuestStatus.OPEN);
-		createQuest(paolo, eventHelp, "Event helpers needed!",
+		Quest eventHelpers = createQuest(paolo, eventHelp, "Event helpers needed!",
 				"Help set up chairs, booths and decorations for the CCS week opening program. Half a day.",
 				QuestSize.LARGE, "400", "Gym", 5, QuestStatus.OPEN);
 		createQuest(jamie, techHelp, "Poster designer needed!",
@@ -146,6 +150,28 @@ public class DevDataSeeder implements CommandLineRunner {
 		Quest finalPrint = createQuest(mary, printing, "Print my thesis draft",
 				"Print and bind 2 copies of my 80-page thesis draft.", QuestSize.MEDIUM, "120", "CCS Building", 6, QuestStatus.OPEN);
 		finalPrint.setRepostedFrom(thesisPrint.getQuest());
+
+		// Reports for the admin's moderation queue (Objective 5): a quest report, a dispute about
+		// Juan's tutoring quest that Carlo accepted, and a user report the admin already resolved.
+		createReport(bea, ReportTargetType.QUEST, eventHelpers.getId(),
+				"The post says half a day, but the quest giver told me it's the whole day for the same reward.", null);
+		createReport(carlo, ReportTargetType.ACCEPTANCE, acceptance.getId(),
+				"We agreed to meet at the library, but the quest giver now wants the session online at midnight.", null);
+		createReport(mary, ReportTargetType.USER, jamie.getId(),
+				"Kept messaging me after I said I already found someone for my quest.", admin);
+	}
+
+	// resolvedBy null = still OPEN; otherwise the admin already resolved it.
+	private void createReport(User reporter, ReportTargetType targetType, Long targetId, String reason, User resolvedBy) {
+		Report report = new Report();
+		report.setReporter(reporter);
+		report.setTargetType(targetType);
+		report.setTargetId(targetId);
+		report.setReason(reason);
+		if (resolvedBy != null) {
+			report.resolve(resolvedBy);
+		}
+		reportRepository.save(report);
 	}
 
 	// A quest that is already done: the quest and the acceptance are both COMPLETED.

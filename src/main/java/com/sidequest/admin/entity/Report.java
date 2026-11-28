@@ -48,4 +48,29 @@ public class Report {
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private LocalDateTime createdAt;
+
+	// RESOLVED (action taken) and DISMISSED (not a real problem) are final.
+	public boolean isClosed() {
+		return status == ReportStatus.RESOLVED || status == ReportStatus.DISMISSED;
+	}
+
+	// An admin opened it: it leaves the OPEN queue but isn't decided yet.
+	public void startReview() {
+		status = ReportStatus.UNDER_REVIEW;
+	}
+
+	// The report was valid and the admin handled it.
+	public void resolve(User admin) {
+		close(ReportStatus.RESOLVED, admin);
+	}
+
+	// The report wasn't a real problem.
+	public void dismiss(User admin) {
+		close(ReportStatus.DISMISSED, admin);
+	}
+
+	private void close(ReportStatus finalStatus, User admin) {
+		status = finalStatus;
+		resolvedBy = admin;
+	}
 }
