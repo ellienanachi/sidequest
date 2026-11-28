@@ -119,6 +119,12 @@ public class DevDataSeeder implements CommandLineRunner {
 		createQuest(juan, errands, "Moving boxes help",
 				"Help me carry 6 boxes from the dorm to the CCS org room.",
 				QuestSize.SMALL, "60", "CCS Building", 2, QuestStatus.PENDING);
+		// Also waiting, but against the rules, so the admin has one to reject (Objective 5).
+		// Bea spent 1 energy posting it, which comes back if it's rejected.
+		createQuest(bea, tutoring, "Answer my online quiz for me",
+				"I have a graded online quiz in Physics tonight. Answer it for me and send me the screenshots.",
+				QuestSize.SMALL, "80", "Online", 1, QuestStatus.PENDING);
+		bea.setEnergy(9);
 
 		// Already taken by Carlo, so it shows as in progress.
 		Quest tutorQuest = createQuest(juan, tutoring, "Tutor for Data Structures",
