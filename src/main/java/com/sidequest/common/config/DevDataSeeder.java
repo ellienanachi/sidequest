@@ -13,8 +13,10 @@ import com.sidequest.admin.entity.Report;
 import com.sidequest.admin.entity.ReportTargetType;
 import com.sidequest.admin.repository.ReportRepository;
 import com.sidequest.community.entity.GuildRank;
+import com.sidequest.community.entity.Message;
 import com.sidequest.community.entity.Review;
 import com.sidequest.community.repository.GuildRankRepository;
+import com.sidequest.community.repository.MessageRepository;
 import com.sidequest.community.repository.ReviewRepository;
 import com.sidequest.quest.entity.Category;
 import com.sidequest.quest.entity.Quest;
@@ -55,6 +57,7 @@ public class DevDataSeeder implements CommandLineRunner {
 	private final ReviewRepository reviewRepository;
 	private final StudentVerificationRepository verificationRepository;
 	private final ReportRepository reportRepository;
+	private final MessageRepository messageRepository;
 
 	@Override
 	@Transactional
@@ -152,6 +155,21 @@ public class DevDataSeeder implements CommandLineRunner {
 		createReview(debugging, juan, 5, "Found the problem in 10 minutes and explained it well.");
 		createReview(debugging, jamie, 3, "Okay, but the quest description was missing some details.");
 
+		// Chats for the Messages page (Objective 5). read = false leaves it unread for the other person.
+		// Juan has 1 unread from Carlo (the same disagreement as Carlo's dispute report below), and Jamie
+		// has 1 unread from Juan. The tutoring chat is seeded last so it tops Juan's list (newest first).
+		// The tripod quest has no messages yet, so it shows as an empty chat.
+		createMessage(debugging.getQuest(), juan, "My app won't start. It says it can't connect to the database.", true);
+		createMessage(debugging.getQuest(), jamie, "Your database password in application.properties was wrong. Fixed it, try again.", true);
+		createMessage(debugging.getQuest(), juan, "It works now, thank you!", false);
+		createMessage(thesisPrint.getQuest(), mary, "Two copies, bound, by Friday please.", true);
+		createMessage(thesisPrint.getQuest(), juan, "Done! Both copies are at the CCS lobby.", true);
+		createMessage(tutorQuest, carlo, "Hi Juan! I accepted your Data Structures quest. When are you free for the review session?", true);
+		createMessage(tutorQuest, juan, "Thanks Carlo! Thursday after 3 PM works for me.", true);
+		createMessage(tutorQuest, carlo, "Library 2nd floor then? I'll bring practice problems on trees and graphs.", true);
+		createMessage(tutorQuest, juan, "Can we do it online at midnight instead? I'm busy that day.", true);
+		createMessage(tutorQuest, carlo, "That's not what we agreed. I'll ask an admin to look at this.", false);
+
 		// Quest Reposting (Objective 2): Mary's thesis print went well, so she posted it again for the final copy.
 		Quest finalPrint = createQuest(mary, printing, "Print my thesis draft",
 				"Print and bind 2 copies of my 80-page thesis draft.", QuestSize.MEDIUM, "120", "CCS Building", 6, QuestStatus.OPEN);
@@ -165,6 +183,17 @@ public class DevDataSeeder implements CommandLineRunner {
 				"We agreed to meet at the library, but the quest giver now wants the session online at midnight.", null);
 		createReport(mary, ReportTargetType.USER, jamie.getId(),
 				"Kept messaging me after I said I already found someone for my quest.", admin);
+	}
+
+	private void createMessage(Quest quest, User sender, String body, boolean read) {
+		Message message = new Message();
+		message.setQuest(quest);
+		message.setSender(sender);
+		message.setBody(body);
+		if (read) {
+			message.setReadAt(LocalDateTime.now());
+		}
+		messageRepository.save(message);
 	}
 
 	// resolvedBy null = still OPEN; otherwise the admin already resolved it.
