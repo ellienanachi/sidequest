@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -28,6 +29,12 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
 	public ResponseEntity<Map<String, String>> handleBadParameter(MethodArgumentTypeMismatchException ex) {
 		return error(HttpStatus.BAD_REQUEST, "Invalid value for '" + ex.getName() + "'");
+	}
+
+	// A required query parameter is missing, e.g. /api/messages?questId=9 without userId.
+	@ExceptionHandler(MissingServletRequestParameterException.class)
+	public ResponseEntity<Map<String, String>> handleMissingParameter(MissingServletRequestParameterException ex) {
+		return error(HttpStatus.BAD_REQUEST, "Missing '" + ex.getParameterName() + "'");
 	}
 
 	// A rule was broken, e.g. reviewing a quest that isn't finished.

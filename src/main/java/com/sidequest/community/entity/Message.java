@@ -10,9 +10,9 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
-// Chat message between a quest giver and an adventurer about a quest.
-// Matches the ERD. TODO (Objective 5): the ERD has no receiver or read flag yet,
-// which Figma's "unread conversations" popup would need.
+// Chat message between a quest giver and an adventurer about a quest (Objective 5, Messages page).
+// There's no receiver column: the quest already says who the two people are
+// (the quest giver and the adventurer who accepted it).
 @Entity
 @Table(name = "messages")
 @Getter
@@ -38,4 +38,8 @@ public class Message {
 	@CreationTimestamp
 	@Column(name = "sent_at", nullable = false, updatable = false)
 	private LocalDateTime sentAt;
+
+	// When the other person opened the chat. Null means unread, which drives the unread badge.
+	@Column(name = "read_at")
+	private LocalDateTime readAt;
 }

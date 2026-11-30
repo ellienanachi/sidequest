@@ -9,9 +9,14 @@ import com.sidequest.account.entity.VerificationStatus;
 import com.sidequest.account.repository.ProfileRepository;
 import com.sidequest.account.repository.StudentVerificationRepository;
 import com.sidequest.account.repository.UserRepository;
+import com.sidequest.admin.entity.Report;
+import com.sidequest.admin.entity.ReportTargetType;
+import com.sidequest.admin.repository.ReportRepository;
 import com.sidequest.community.entity.GuildRank;
+import com.sidequest.community.entity.Message;
 import com.sidequest.community.entity.Review;
 import com.sidequest.community.repository.GuildRankRepository;
+import com.sidequest.community.repository.MessageRepository;
 import com.sidequest.community.repository.ReviewRepository;
 import com.sidequest.quest.entity.Category;
 import com.sidequest.quest.entity.Quest;
@@ -51,6 +56,8 @@ public class DevDataSeeder implements CommandLineRunner {
 	private final QuestAcceptanceRepository acceptanceRepository;
 	private final ReviewRepository reviewRepository;
 	private final StudentVerificationRepository verificationRepository;
+	private final ReportRepository reportRepository;
+	private final MessageRepository messageRepository;
 
 	@Override
 	@Transactional
@@ -101,7 +108,7 @@ public class DevDataSeeder implements CommandLineRunner {
 		createQuest(bea, printing, "Printing help needed!",
 				"We need someone to print 3 copies of our 20-page group report and bring them to room 301.",
 				QuestSize.SMALL, "50", "Library", 1, QuestStatus.OPEN);
-		createQuest(paolo, eventHelp, "Event helpers needed!",
+		Quest eventHelpers = createQuest(paolo, eventHelp, "Event helpers needed!",
 				"Help set up chairs, booths and decorations for the CCS week opening program. Half a day.",
 				QuestSize.LARGE, "400", "Gym", 5, QuestStatus.OPEN);
 		createQuest(jamie, techHelp, "Poster designer needed!",
@@ -115,6 +122,12 @@ public class DevDataSeeder implements CommandLineRunner {
 		createQuest(juan, errands, "Moving boxes help",
 				"Help me carry 6 boxes from the dorm to the CCS org room.",
 				QuestSize.SMALL, "60", "CCS Building", 2, QuestStatus.PENDING);
+		// Also waiting, but against the rules, so the admin has one to reject (Objective 5).
+		// Bea spent 1 energy posting it, which comes back if it's rejected.
+		createQuest(bea, tutoring, "Answer my online quiz for me",
+				"I have a graded online quiz in Physics tonight. Answer it for me and send me the screenshots.",
+				QuestSize.SMALL, "80", "Online", 1, QuestStatus.PENDING);
+		bea.setEnergy(9);
 
 		// Already taken by Carlo, so it shows as in progress.
 		Quest tutorQuest = createQuest(juan, tutoring, "Tutor for Data Structures",
@@ -142,10 +155,58 @@ public class DevDataSeeder implements CommandLineRunner {
 		createReview(debugging, juan, 5, "Found the problem in 10 minutes and explained it well.");
 		createReview(debugging, jamie, 3, "Okay, but the quest description was missing some details.");
 
+		// Chats for the Messages page (Objective 5). read = false leaves it unread for the other person.
+		// Juan has 1 unread from Carlo (the same disagreement as Carlo's dispute report below), and Jamie
+		// has 1 unread from Juan. The tutoring chat is seeded last so it tops Juan's list (newest first).
+		// The tripod quest has no messages yet, so it shows as an empty chat.
+		createMessage(debugging.getQuest(), juan, "My app won't start. It says it can't connect to the database.", true);
+		createMessage(debugging.getQuest(), jamie, "Your database password in application.properties was wrong. Fixed it, try again.", true);
+		createMessage(debugging.getQuest(), juan, "It works now, thank you!", false);
+		createMessage(thesisPrint.getQuest(), mary, "Two copies, bound, by Friday please.", true);
+		createMessage(thesisPrint.getQuest(), juan, "Done! Both copies are at the CCS lobby.", true);
+		createMessage(tutorQuest, carlo, "Hi Juan! I accepted your Data Structures quest. When are you free for the review session?", true);
+		createMessage(tutorQuest, juan, "Thanks Carlo! Thursday after 3 PM works for me.", true);
+		createMessage(tutorQuest, carlo, "Library 2nd floor then? I'll bring practice problems on trees and graphs.", true);
+		createMessage(tutorQuest, juan, "Can we do it online at midnight instead? I'm busy that day.", true);
+		createMessage(tutorQuest, carlo, "That's not what we agreed. I'll ask an admin to look at this.", false);
+
 		// Quest Reposting (Objective 2): Mary's thesis print went well, so she posted it again for the final copy.
 		Quest finalPrint = createQuest(mary, printing, "Print my thesis draft",
 				"Print and bind 2 copies of my 80-page thesis draft.", QuestSize.MEDIUM, "120", "CCS Building", 6, QuestStatus.OPEN);
 		finalPrint.setRepostedFrom(thesisPrint.getQuest());
+
+		// Reports for the admin's moderation queue (Objective 5): a quest report, a dispute about
+		// Juan's tutoring quest that Carlo accepted, and a user report the admin already resolved.
+		createReport(bea, ReportTargetType.QUEST, eventHelpers.getId(),
+				"The post says half a day, but the quest giver told me it's the whole day for the same reward.", null);
+		createReport(carlo, ReportTargetType.ACCEPTANCE, acceptance.getId(),
+				"We agreed to meet at the library, but the quest giver now wants the session online at midnight.", null);
+		createReport(mary, ReportTargetType.USER, jamie.getId(),
+				"Kept messaging me after I said I already found someone for my quest.", admin);
+	}
+
+	private void createMessage(Quest quest, User sender, String body, boolean read) {
+		Message message = new Message();
+		message.setQuest(quest);
+		message.setSender(sender);
+		message.setBody(body);
+		if (read) {
+			message.setReadAt(LocalDateTime.now());
+		}
+		messageRepository.save(message);
+	}
+
+	// resolvedBy null = still OPEN; otherwise the admin already resolved it.
+	private void createReport(User reporter, ReportTargetType targetType, Long targetId, String reason, User resolvedBy) {
+		Report report = new Report();
+		report.setReporter(reporter);
+		report.setTargetType(targetType);
+		report.setTargetId(targetId);
+		report.setReason(reason);
+		if (resolvedBy != null) {
+			report.resolve(resolvedBy);
+		}
+		reportRepository.save(report);
 	}
 
 	// A quest that is already done: the quest and the acceptance are both COMPLETED.

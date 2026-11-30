@@ -1,6 +1,7 @@
 package com.sidequest.community.dto;
 
 import com.sidequest.account.entity.Role;
+import com.sidequest.account.entity.UserStatus;
 
 import java.util.List;
 
@@ -10,7 +11,9 @@ public record ProfileDto(
 		Long userId,
 		String fullName,
 		Role role,
-		String program,          // e.g. "BSIT", null for the admin
+		UserStatus accountStatus, // ACTIVE, or SUSPENDED / BANNED so the page can show a notice
+		boolean verified,         // the "Verified CIT-U student" badge: an admin approved their student ID
+		String program,         // e.g. "BSIT", null for the admin
 		Integer yearLevel,
 		String preferredLocation,
 		RankProgressDto rank,

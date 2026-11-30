@@ -2,6 +2,7 @@ package com.sidequest.community.service;
 
 import com.sidequest.account.entity.Profile;
 import com.sidequest.account.entity.User;
+import com.sidequest.account.entity.UserStatus;
 import com.sidequest.account.repository.ProfileRepository;
 import com.sidequest.account.repository.UserRepository;
 import com.sidequest.common.web.NotFoundException;
@@ -45,6 +46,8 @@ public class ProfileService {
 				user.getId(),
 				user.getFullName(),
 				user.getRole(),
+				user.getStatus(),
+				isVerified(user.getStatus()),
 				profile != null ? profile.getProgram() : null,
 				profile != null ? profile.getYearLevel() : null,
 				user.getPreferredLocation(),
@@ -52,6 +55,12 @@ public class ProfileService {
 				averageRating(reviews),
 				reviews.size(),
 				reviews);
+	}
+
+	// An account only leaves PENDING when an admin approves the student ID, so every other status
+	// was verified once. A suspended or banned student is still a real CIT-U student.
+	static boolean isVerified(UserStatus status) {
+		return status != UserStatus.PENDING;
 	}
 
 	// Average stars rounded to 1 decimal, e.g. 4.33 -> 4.3. Null when there are no reviews.

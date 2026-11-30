@@ -1,6 +1,7 @@
 package com.sidequest.community.service;
 
 import com.sidequest.account.entity.User;
+import com.sidequest.account.entity.UserStatus;
 import com.sidequest.account.repository.UserRepository;
 import com.sidequest.common.web.BadRequestException;
 import com.sidequest.common.web.ConflictException;
@@ -35,6 +36,11 @@ public class ReviewService {
 				.orElseThrow(() -> new NotFoundException("Acceptance " + request.acceptanceId() + " not found"));
 		User reviewer = userRepository.findById(request.reviewerId())
 				.orElseThrow(() -> new NotFoundException("User " + request.reviewerId() + " not found"));
+
+		// Rule 0: suspended or banned accounts can't write reviews.
+		if (reviewer.getStatus() != UserStatus.ACTIVE) {
+			throw new BadRequestException("Only active accounts can write reviews");
+		}
 
 		// Rule 1: only finished quests can be reviewed.
 		if (acceptance.getStatus() != AcceptanceStatus.COMPLETED) {

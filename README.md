@@ -4,7 +4,7 @@ A guild quest board for CIT-U students. Verified Wildcats post what they need he
 
 It is a web app that also works on phones (the layout switches to a bottom bar on small screens).
 
-> **Status:** in progress. The database (all 16 tables from the ERD), the workbook rules, a simulated payment gateway, read-only endpoints and a React Quest Board are in place. Objective 1 has student ID verification (submit, approve, reject). Objective 5 has guild ranks, profiles and reviews. Posting and accepting quests, paying, login, reports and moderation are still TODO.
+> **Status:** in progress. The database (all 16 tables from the ERD), the workbook rules, a simulated payment gateway, read-only endpoints and a React Quest Board are in place. Objective 1 has student ID verification (submit, approve, reject). Objective 5 has guild ranks, profiles, reviews, reports and disputes, quest approvals, messaging, and suspending or banning users. Posting and accepting quests, paying and login are still TODO.
 >
 > **Source of truth:** the requirements workbook (`SML_Software_Requirements_Deliverables.xlsx`). The Figma file is the visual reference.
 
@@ -81,13 +81,29 @@ Hibernate creates the `sidequest` schema, all 16 tables and their foreign keys, 
 | `GET /api/verifications` | The admin's student ID queue, oldest first. `?status=` `PENDING` (default), `APPROVED` or `REJECTED` |
 | `POST /api/verifications/{id}/approve` | The admin approves the ID and the account becomes `ACTIVE`. Body: `{"adminId": 7}`. Errors: 400 (not an admin), 404, 409 (already reviewed) |
 | `POST /api/verifications/{id}/reject` | The admin rejects the ID; the account stays `PENDING` so the student can resubmit. Same body and errors |
-| `GET /api/profiles/{userId}` | Public profile: program, guild rank with progress to the next rank, average rating and reviews received (no email or student ID) |
+| `GET /api/profiles/{userId}` | Public profile: account status and a `verified` badge, program, guild rank with progress to the next rank, average rating and reviews received (no email or student ID) |
 | `POST /api/reviews` | Review the other side of a completed quest. Body: `{"acceptanceId": 3, "reviewerId": 1, "rating": 5, "comment": "..."}`. 4 or 5 stars gives the reviewed person +5 rank points. Errors: 400 (rule broken or invalid body), 404, 409 (already reviewed) |
+| `POST /api/reports` | Report a quest or a user, or open a dispute about an accepted quest. Body: `{"reporterId": 4, "targetType": "QUEST", "targetId": 4, "reason": "..."}`; `targetType` is `QUEST`, `USER` or `ACCEPTANCE` (a dispute, only for the quest giver or the adventurer). Errors: 400 (account not active, reporting yourself or your own quest, or invalid body), 404, 409 (your earlier report on it is still open) |
+| `GET /api/reports` | The admin's report queue, oldest first. `?status=` `OPEN` (default), `UNDER_REVIEW`, `RESOLVED` or `DISMISSED`; add `&targetType=ACCEPTANCE` for disputes only |
+| `POST /api/reports/{id}/review` | The admin opens an `OPEN` report and it becomes `UNDER_REVIEW`. Body: `{"adminId": 7}`. Errors: 400 (not an admin), 404, 409 (not open) |
+| `POST /api/reports/{id}/resolve` | The report was valid and handled: `RESOLVED`, with the admin saved in `resolved_by`. Same body. Errors: 400, 404, 409 (already resolved or dismissed) |
+| `POST /api/reports/{id}/dismiss` | The report wasn't a real problem: `DISMISSED`. Same body and errors |
+| `GET /api/admin/quests` | The admin's quest approval queue, oldest first, with the poster's real name. `?status=` `PENDING` (default) or any other quest status, e.g. `REJECTED` |
+| `POST /api/admin/quests/{id}/approve` | `PENDING` → `OPEN`: the quest goes on the Quest Board and the quest giver gets a `QUEST_APPROVED` notification. Body: `{"adminId": 7}`. Errors: 400 (not an admin, or the deadline already passed), 404, 409 (not pending) |
+| `POST /api/admin/quests/{id}/reject` | `PENDING` → `REJECTED`: the posting energy (1, 2 or 3 by size) is refunded up to the cap and saved in `energy_transactions`, and the quest giver gets a `QUEST_REJECTED` notification with the reason. Body: `{"adminId": 7, "reason": "..."}` (up to 250 characters). Errors: 400, 404, 409 |
+| `GET /api/admin/users` | The admin's Users page, A to Z, with student ID, email and status. `?status=` `SUSPENDED`, `BANNED`, `ACTIVE` or `PENDING` to filter. Errors: 400 (unknown status) |
+| `POST /api/admin/users/{id}/suspend` | `ACTIVE` → `SUSPENDED` until an admin reinstates them. Body: `{"adminId": 7, "reason": "..."}` (up to 250 characters). Returns the user with `previousStatus` and `reason`. Errors: 400 (not an admin, the target is an admin, blank reason), 404, 409 (not active, or not verified yet) |
+| `POST /api/admin/users/{id}/ban` | `ACTIVE` or `SUSPENDED` → `BANNED`. Same body and errors as suspend |
+| `POST /api/admin/users/{id}/reinstate` | `SUSPENDED` or `BANNED` → `ACTIVE`. Body: `{"adminId": 7}`. Errors: 400, 404, 409 (already active, or not verified yet) |
+| `GET /api/messages/conversations?userId=1` | The Messages page's list: one chat per quest the student is in (as quest giver or adventurer), newest first, with the other person, the last message, `unreadCount`, and `closed` (read-only after a cancel or refund). Errors: 400 (missing `userId`), 404 |
+| `GET /api/messages?questId=9&userId=1` | One chat, oldest message first. Only the quest giver and the adventurer can read it; an admin can too, to check a dispute. Errors: 400 (not in this chat, or nobody accepted the quest yet), 404 |
+| `POST /api/messages` | Send a message. Body: `{"questId": 9, "senderId": 1, "body": "..."}` (up to 2000 characters). Only the quest giver and the current adventurer, and only active accounts. Errors: 400, 404, 409 (the acceptance was cancelled or refunded, so the chat is closed) |
+| `POST /api/messages/read` | Opening a chat marks the other person's messages as read and clears the badge. Body: `{"questId": 9, "userId": 1}`. Returns `{"questId": 9, "markedRead": 1}`. Errors: 400, 404 |
 | `/h2-console` | Database console: JDBC URL `jdbc:h2:mem:sidequest`, user `sa`, no password |
 
 ### Sample data (dev profile only)
 
-`DevDataSeeder` adds 7 students and 1 admin, 6 categories, 7 open quests (one is a repost of a finished quest), 1 quest waiting for admin review, 1 quest in progress, and 3 completed quests with reviews (so profiles have reviews to show). Nico is a new student whose account is `PENDING`, with his student ID waiting in the admin's queue; Juan's ID was already approved. Names and quests follow the Figma prototype. Each student has sample rank points so every rank shows up, from Bea (Recruit) to Jamie (Legend); Juan is a Squire, like the Figma profile. Every password hash is the placeholder `CHANGE_ME`; these are not real accounts.
+`DevDataSeeder` adds 7 students and 1 admin, 6 categories, 7 open quests (one is a repost of a finished quest), 2 quests waiting for admin review (Juan's is fine; Bea's asks someone to answer a graded quiz, so it's one to reject), 1 quest in progress, and 3 completed quests with reviews (so profiles have reviews to show). Nico is a new student whose account is `PENDING`, with his student ID waiting in the admin's queue; Juan's ID was already approved. The admin's report queue has a quest report and a dispute, plus one user report that was already resolved. Juan has chats with Carlo (1 unread, about the same disagreement as Carlo's dispute), Mary and Jamie, and an empty one with Paolo. Names and quests follow the Figma prototype. Each student has sample rank points so every rank shows up, from Bea (Recruit) to Jamie (Legend); Juan is a Squire, like the Figma profile. Every password hash is the placeholder `CHANGE_ME`; these are not real accounts.
 
 ## Workbook rules in the code
 
@@ -109,6 +125,10 @@ Student IDs: `PENDING` → `APPROVED` (the account becomes `ACTIVE`) or `REJECTE
 Quests: `PENDING` (waiting for admin) → `OPEN` (on the board) → `IN_PROGRESS` → `COMPLETED`, or `CANCELLED`, `REJECTED`, `EXPIRED`.
 
 Acceptances (the escrow steps): `ACCEPTED` → `FUNDED` → `DONE` → `COMPLETED`, or `DISPUTED`, `CANCELLED`, `REFUNDED`.
+
+Accounts: `PENDING` (student ID not checked yet) → `ACTIVE` → `SUSPENDED` or `BANNED`, and back to `ACTIVE` when an admin reinstates them. Only `ACTIVE` accounts can send messages, file reports or write reviews, and an admin can't approve a quest whose giver isn't `ACTIVE`. The reason for a suspension or ban is in the response and the server log, since the ERD has no column for it.
+
+Messages: one private chat per quest, between the quest giver and the adventurer of its newest acceptance. If an adventurer cancels and someone else accepts, the new adventurer takes over the chat and doesn't see the earlier adventurer's messages. `read_at` is empty until the other person opens the chat.
 
 ## Package layout
 
@@ -146,9 +166,9 @@ Never commit real passwords. `.env` files are git-ignored.
 
 ## Open questions
 
-- Messages in the ERD have no receiver or read flag, but Figma has an "unread conversations" popup.
 - Energy and refund rules when a quest is cancelled, and the refund window.
 - What happens if a quest giver never funds an accepted quest.
+- Whether a suspended or banned student gets a notification with the reason (needs a new `NotificationType`), and what happens to their open quests and acceptances.
 
 ## TODO
 
@@ -157,4 +177,6 @@ Never commit real passwords. `.env` files are git-ignored.
 - Create/update endpoints with request DTOs and validation
 - Accept → fund → done → confirm flow, Guild Pass, ads
 - PayMongo test-mode gateway
-- Objective 5: reports, admin moderation (approve or reject quests, suspend or ban users), messaging. Guild ranks, profiles and reviews are done.
+- Objective 5: award rank points when a quest is completed (waits for the complete step). Guild ranks, profiles, reviews, reports and disputes, quest approvals, messaging, and suspend/ban are done.
+- Posting and accepting quests (Objectives 2 to 4) should allow only `ACTIVE` accounts
+- ERD: add `read_at` to `messages` (added in the code for the unread badge)

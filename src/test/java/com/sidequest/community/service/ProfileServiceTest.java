@@ -1,5 +1,6 @@
 package com.sidequest.community.service;
 
+import com.sidequest.account.entity.UserStatus;
 import com.sidequest.community.dto.ReviewDto;
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +20,14 @@ class ProfileServiceTest {
 	@Test
 	void noReviewsMeansNoAverage() {
 		assertNull(ProfileService.averageRating(List.of()));
+	}
+
+	@Test
+	void onlyPendingAccountsAreUnverified() {
+		assertFalse(ProfileService.isVerified(UserStatus.PENDING));
+		assertTrue(ProfileService.isVerified(UserStatus.ACTIVE));
+		assertTrue(ProfileService.isVerified(UserStatus.SUSPENDED));
+		assertTrue(ProfileService.isVerified(UserStatus.BANNED));
 	}
 
 	private static ReviewDto review(int rating) {
