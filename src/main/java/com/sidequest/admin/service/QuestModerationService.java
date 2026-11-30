@@ -2,6 +2,7 @@ package com.sidequest.admin.service;
 
 import com.sidequest.account.entity.Role;
 import com.sidequest.account.entity.User;
+import com.sidequest.account.entity.UserStatus;
 import com.sidequest.account.repository.UserRepository;
 import com.sidequest.admin.dto.PendingQuestDto;
 import com.sidequest.common.web.BadRequestException;
@@ -55,6 +56,12 @@ public class QuestModerationService {
 		User admin = findAdmin(adminId);
 		Quest quest = findPending(questId);
 		LocalDateTime now = LocalDateTime.now();
+
+		// Rule 5: a suspended or banned student's quest stays off the board. Rejecting it is still allowed.
+		if (quest.getPoster().getStatus() != UserStatus.ACTIVE) {
+			throw new BadRequestException("The quest giver's account is "
+					+ quest.getPoster().getStatus().name().toLowerCase() + ", so this quest can't be approved");
+		}
 
 		// Rule 3: a quest whose deadline already passed can't go on the board.
 		if (quest.getDeadline() != null && !quest.getDeadline().isAfter(now)) {
