@@ -29,10 +29,11 @@ function VerificationCard({ verification, onDecide }) {
         className="grid h-32 w-48 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#efe6d6] text-center text-xs text-[#7f8b6a]"
       >
         {photoBroken ? (
+          // The sample data's photo links point to files that don't exist yet.
           <span className="p-3">
-            Photo not found
+            No preview for this photo link
             <br />
-            {verification.idPhotoUrl}
+            <span className="break-all">{verification.idPhotoUrl}</span>
           </span>
         ) : (
           <img
