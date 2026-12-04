@@ -1,5 +1,6 @@
 // NavBar: the green bar on every page, with links to each page and the user switcher.
 // Admin links only show when the current user is an admin.
+// STUDENT_LINKS[0] must stay the Quest Board.
 import UserSwitcher from './UserSwitcher.jsx'
 
 const STUDENT_LINKS = [
@@ -11,6 +12,7 @@ const STUDENT_LINKS = [
 const ADMIN_LINKS = [
   { href: '#/admin/quests', label: 'Pending Quests', page: 'admin-quests' },
   { href: '#/admin/reports', label: 'Reports', page: 'admin-reports' },
+  { href: '#/admin/users', label: 'Users', page: 'admin-users' },
 ]
 
 function NavLink({ link, isActive }) {
@@ -29,7 +31,10 @@ function NavLink({ link, isActive }) {
 }
 
 function NavBar({ users, me, activePage }) {
+  // Admins don't take quests or chat, so they get the admin pages instead of
+  // Messages and My Profile. Everyone keeps the Quest Board.
   const isAdmin = me && me.role === 'ADMIN'
+  const links = isAdmin ? [STUDENT_LINKS[0], ...ADMIN_LINKS] : STUDENT_LINKS
 
   return (
     <header className="bg-[#1f3a30] px-6 py-4 text-[#f4efe6] md:px-10">
@@ -39,17 +44,9 @@ function NavBar({ users, me, activePage }) {
         </a>
 
         <nav className="flex flex-1 flex-wrap items-center gap-1">
-          {STUDENT_LINKS.map((link) => (
+          {links.map((link) => (
             <NavLink key={link.page} link={link} isActive={link.page === activePage} />
           ))}
-          {isAdmin && ADMIN_LINKS.length > 0 && (
-            <>
-              <span className="mx-2 h-5 w-px bg-[#f4efe6]/30" />
-              {ADMIN_LINKS.map((link) => (
-                <NavLink key={link.page} link={link} isActive={link.page === activePage} />
-              ))}
-            </>
-          )}
         </nav>
 
         {users.length > 0 && <UserSwitcher users={users} />}
