@@ -3,6 +3,7 @@ import { CURRENT_USER_ID } from './currentUser.js'
 import { getJson } from './utils/api.js'
 import NavBar from './components/NavBar.jsx'
 import QuestBoard from './pages/QuestBoard.jsx'
+import QuestDetails from './pages/QuestDetails.jsx'
 import Messages from './pages/Messages.jsx'
 import Profile from './pages/Profile.jsx'
 import AdminOnly from './components/admin/AdminOnly.jsx'
@@ -31,6 +32,11 @@ function pickPage({ parts, query }, me) {
   const [first, second] = parts
 
   switch (first) {
+    case 'quests': {
+      const questId = toId(second)
+      if (!questId) break
+      return { page: <QuestDetails key={questId} questId={questId} />, activePage: 'board' }
+    }
     case 'messages':
       return {
         page: <Messages initialQuestId={toId(query.get('quest'))} />,
