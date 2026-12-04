@@ -2,7 +2,10 @@
 // Admin links only show when the current user is an admin.
 import UserSwitcher from './UserSwitcher.jsx'
 
-const STUDENT_LINKS = [{ href: '#/', label: 'Quest Board', page: 'board' }]
+const STUDENT_LINKS = [
+  { href: '#/', label: 'Quest Board', page: 'board' },
+  { href: '#/messages', label: 'Messages', page: 'messages' },
+]
 
 const ADMIN_LINKS = []
 

@@ -3,6 +3,7 @@ import { CURRENT_USER_ID } from './currentUser.js'
 import { getJson } from './utils/api.js'
 import NavBar from './components/NavBar.jsx'
 import QuestBoard from './pages/QuestBoard.jsx'
+import Messages from './pages/Messages.jsx'
 
 // Splits the part of the address after # into pieces:
 // "#/quests/4" -> parts ["quests", "4"], "#/messages?quest=9" -> parts ["messages"], quest=9
@@ -14,11 +15,22 @@ function readRoute(hash) {
   }
 }
 
+// Turns "9" into 9, and a missing or broken number into null.
+function toId(text) {
+  const id = Number(text)
+  return Number.isInteger(id) && id > 0 ? id : null
+}
+
 // Which page to show for the address. activePage highlights the link in the top bar.
-function pickPage({ parts }) {
+function pickPage({ parts, query }) {
   const [first] = parts
 
   switch (first) {
+    case 'messages':
+      return {
+        page: <Messages initialQuestId={toId(query.get('quest'))} />,
+        activePage: 'messages',
+      }
     default:
       return { page: <QuestBoard />, activePage: 'board' }
   }
