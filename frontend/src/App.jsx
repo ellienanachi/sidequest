@@ -4,6 +4,7 @@ import { getJson } from './utils/api.js'
 import NavBar from './components/NavBar.jsx'
 import QuestBoard from './pages/QuestBoard.jsx'
 import QuestDetails from './pages/QuestDetails.jsx'
+import MyQuests from './pages/MyQuests.jsx'
 import Messages from './pages/Messages.jsx'
 import Profile from './pages/Profile.jsx'
 import VerifyStudent from './pages/VerifyStudent.jsx'
@@ -39,6 +40,8 @@ function pickPage({ parts, query }, me) {
       if (!questId) break
       return { page: <QuestDetails key={questId} questId={questId} />, activePage: 'board' }
     }
+    case 'my-quests':
+      return { page: <MyQuests me={me} />, activePage: 'my-quests' }
     case 'messages':
       return {
         page: <Messages initialQuestId={toId(query.get('quest'))} />,
