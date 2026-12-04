@@ -1,9 +1,74 @@
+import { useEffect, useState } from 'react'
+import { CURRENT_USER_ID } from './currentUser.js'
+import { getJson } from './utils/api.js'
+import NavBar from './components/NavBar.jsx'
 import QuestBoard from './pages/QuestBoard.jsx'
 
-// The root component. For now the app has one page: the Quest Board.
-// When we add more pages (Quest Details, Profile) this is where we'll switch between them.
+// Splits the part of the address after # into pieces:
+// "#/quests/4" -> parts ["quests", "4"], "#/messages?quest=9" -> parts ["messages"], quest=9
+function readRoute(hash) {
+  const [path, query = ''] = hash.replace(/^#\/?/, '').split('?')
+  return {
+    parts: path.split('/').filter(Boolean),
+    query: new URLSearchParams(query),
+  }
+}
+
+// Which page to show for the address. activePage highlights the link in the top bar.
+function pickPage({ parts }) {
+  const [first] = parts
+
+  switch (first) {
+    default:
+      return { page: <QuestBoard />, activePage: 'board' }
+  }
+}
+
+// The root component. It loads the sample users for the "Viewing as" menu,
+// then picks the page from the address, e.g. http://localhost:5173/#/messages.
 function App() {
-  return <QuestBoard />
+  const [hash, setHash] = useState(window.location.hash)
+  const [users, setUsers] = useState([])
+
+  useEffect(() => {
+    function handleHashChange() {
+      setHash(window.location.hash)
+      window.scrollTo(0, 0)
+    }
+
+    window.addEventListener('hashchange', handleHashChange)
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange)
+    }
+  }, [])
+
+  useEffect(() => {
+    let ignore = false
+
+    async function loadUsers() {
+      try {
+        const data = await getJson('/users')
+        if (!ignore) setUsers(data)
+      } catch {
+        // The pages show their own error if the server is down.
+      }
+    }
+
+    loadUsers()
+    return () => {
+      ignore = true
+    }
+  }, [])
+
+  const me = users.find((user) => user.id === CURRENT_USER_ID)
+  const { page, activePage } = pickPage(readRoute(hash))
+
+  return (
+    <div className="min-h-screen bg-[#f4efe6] text-[#1f2a24]">
+      <NavBar users={users} me={me} activePage={activePage} />
+      {page}
+    </div>
+  )
 }
 
 export default App

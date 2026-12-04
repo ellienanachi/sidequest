@@ -24,10 +24,6 @@ function QuestBoard() {
   return (
     // <> ... </> is a Fragment: it groups elements without adding an extra div.
     <>
-      <header className="header">
-        <h1 className="brand">SIDEQUEST</h1>
-      </header>
-
       <main className="content">
         <h2 className="title-xl">NEAR YOU!!</h2>
 
