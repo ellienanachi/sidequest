@@ -42,11 +42,14 @@ function pickPage({ parts, query }, me) {
     }
     case 'my-quests':
       return { page: <MyQuests me={me} />, activePage: 'my-quests' }
-    case 'messages':
+    case 'messages': {
+      // key: a new #/messages?quest=… address starts the page fresh with that chat open.
+      const questId = toId(query.get('quest'))
       return {
-        page: <Messages initialQuestId={toId(query.get('quest'))} />,
+        page: <Messages key={questId || 'none'} initialQuestId={questId} />,
         activePage: 'messages',
       }
+    }
     case 'profile': {
       // #/profile is your own profile, #/profile/3 is Carlo's.
       const userId = toId(second) || CURRENT_USER_ID
