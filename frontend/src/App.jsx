@@ -6,6 +6,7 @@ import QuestBoard from './pages/QuestBoard.jsx'
 import QuestDetails from './pages/QuestDetails.jsx'
 import Messages from './pages/Messages.jsx'
 import Profile from './pages/Profile.jsx'
+import VerifyStudent from './pages/VerifyStudent.jsx'
 import AdminOnly from './components/admin/AdminOnly.jsx'
 import AdminReports from './pages/AdminReports.jsx'
 import AdminQuestApproval from './pages/AdminQuestApproval.jsx'
@@ -50,6 +51,8 @@ function pickPage({ parts, query }, me) {
         activePage: userId === CURRENT_USER_ID ? 'profile' : '',
       }
     }
+    case 'verify':
+      return { page: <VerifyStudent me={me} />, activePage: 'verify' }
     case 'admin': {
       const adminPages = {
         quests: <AdminQuestApproval />,
