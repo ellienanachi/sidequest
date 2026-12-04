@@ -11,6 +11,7 @@ import AdminOnly from './components/admin/AdminOnly.jsx'
 import AdminReports from './pages/AdminReports.jsx'
 import AdminQuestApproval from './pages/AdminQuestApproval.jsx'
 import AdminUsers from './pages/AdminUsers.jsx'
+import AdminVerifications from './pages/AdminVerifications.jsx'
 
 // Splits the part of the address after # into pieces:
 // "#/quests/4" -> parts ["quests", "4"], "#/messages?quest=9" -> parts ["messages"], quest=9
@@ -58,6 +59,7 @@ function pickPage({ parts, query }, me) {
         quests: <AdminQuestApproval />,
         reports: <AdminReports />,
         users: <AdminUsers />,
+        verifications: <AdminVerifications />,
       }
       const page = adminPages[second]
       if (!page) break

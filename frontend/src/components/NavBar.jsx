@@ -10,9 +10,10 @@ const STUDENT_LINKS = [
 ]
 
 const ADMIN_LINKS = [
-  { href: '#/admin/quests', label: 'Pending Quests', page: 'admin-quests' },
+  { href: '#/admin/quests', label: 'Approvals', page: 'admin-quests' },
   { href: '#/admin/reports', label: 'Reports', page: 'admin-reports' },
   { href: '#/admin/users', label: 'Users', page: 'admin-users' },
+  { href: '#/admin/verifications', label: 'Student IDs', page: 'admin-verifications' },
 ]
 
 function NavLink({ link, isActive }) {
