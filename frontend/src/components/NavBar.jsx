@@ -8,7 +8,7 @@ const STUDENT_LINKS = [
   { href: '#/profile', label: 'My Profile', page: 'profile' },
 ]
 
-const ADMIN_LINKS = []
+const ADMIN_LINKS = [{ href: '#/admin/reports', label: 'Reports', page: 'admin-reports' }]
 
 function NavLink({ link, isActive }) {
   return (

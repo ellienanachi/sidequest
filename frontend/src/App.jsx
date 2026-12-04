@@ -5,6 +5,8 @@ import NavBar from './components/NavBar.jsx'
 import QuestBoard from './pages/QuestBoard.jsx'
 import Messages from './pages/Messages.jsx'
 import Profile from './pages/Profile.jsx'
+import AdminOnly from './components/admin/AdminOnly.jsx'
+import AdminReports from './pages/AdminReports.jsx'
 
 // Splits the part of the address after # into pieces:
 // "#/quests/4" -> parts ["quests", "4"], "#/messages?quest=9" -> parts ["messages"], quest=9
@@ -23,7 +25,7 @@ function toId(text) {
 }
 
 // Which page to show for the address. activePage highlights the link in the top bar.
-function pickPage({ parts, query }) {
+function pickPage({ parts, query }, me) {
   const [first, second] = parts
 
   switch (first) {
@@ -40,9 +42,17 @@ function pickPage({ parts, query }) {
         activePage: userId === CURRENT_USER_ID ? 'profile' : '',
       }
     }
-    default:
-      return { page: <QuestBoard />, activePage: 'board' }
+    case 'admin': {
+      const adminPages = {
+        reports: <AdminReports />,
+      }
+      const page = adminPages[second]
+      if (!page) break
+      return { page: <AdminOnly me={me}>{page}</AdminOnly>, activePage: 'admin-' + second }
+    }
   }
+  // Anything else, like #/ or a mistyped address, shows the Quest Board.
+  return { page: <QuestBoard />, activePage: 'board' }
 }
 
 // The root component. It loads the sample users for the "Viewing as" menu,
@@ -82,7 +92,7 @@ function App() {
   }, [])
 
   const me = users.find((user) => user.id === CURRENT_USER_ID)
-  const { page, activePage } = pickPage(readRoute(hash))
+  const { page, activePage } = pickPage(readRoute(hash), me)
 
   return (
     <div className="min-h-screen bg-[#f4efe6] text-[#1f2a24]">
