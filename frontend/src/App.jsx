@@ -4,6 +4,7 @@ import { getJson } from './utils/api.js'
 import NavBar from './components/NavBar.jsx'
 import QuestBoard from './pages/QuestBoard.jsx'
 import Messages from './pages/Messages.jsx'
+import Profile from './pages/Profile.jsx'
 
 // Splits the part of the address after # into pieces:
 // "#/quests/4" -> parts ["quests", "4"], "#/messages?quest=9" -> parts ["messages"], quest=9
@@ -23,7 +24,7 @@ function toId(text) {
 
 // Which page to show for the address. activePage highlights the link in the top bar.
 function pickPage({ parts, query }) {
-  const [first] = parts
+  const [first, second] = parts
 
   switch (first) {
     case 'messages':
@@ -31,6 +32,14 @@ function pickPage({ parts, query }) {
         page: <Messages initialQuestId={toId(query.get('quest'))} />,
         activePage: 'messages',
       }
+    case 'profile': {
+      // #/profile is your own profile, #/profile/3 is Carlo's.
+      const userId = toId(second) || CURRENT_USER_ID
+      return {
+        page: <Profile key={userId} userId={userId} />,
+        activePage: userId === CURRENT_USER_ID ? 'profile' : '',
+      }
+    }
     default:
       return { page: <QuestBoard />, activePage: 'board' }
   }

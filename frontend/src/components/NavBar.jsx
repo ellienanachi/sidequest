@@ -5,6 +5,7 @@ import UserSwitcher from './UserSwitcher.jsx'
 const STUDENT_LINKS = [
   { href: '#/', label: 'Quest Board', page: 'board' },
   { href: '#/messages', label: 'Messages', page: 'messages' },
+  { href: '#/profile', label: 'My Profile', page: 'profile' },
 ]
 
 const ADMIN_LINKS = []

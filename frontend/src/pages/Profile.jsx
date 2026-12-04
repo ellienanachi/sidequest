@@ -1,1 +1,89 @@
 // Profile page: fetches GET /api/profiles/{userId} and passes the data down to the profile components.
+// App gives it key={userId}, so opening another profile starts this page fresh.
+import { useEffect, useState } from 'react'
+import { CURRENT_USER_ID } from '../currentUser.js'
+import { getJson } from '../utils/api.js'
+import ProfileHeader from '../components/profile/ProfileHeader.jsx'
+import AccountNotice from '../components/profile/AccountNotice.jsx'
+import ProfileDetails from '../components/profile/ProfileDetails.jsx'
+import RankProgress from '../components/profile/RankProgress.jsx'
+import RankLadder from '../components/profile/RankLadder.jsx'
+import RatingSummary from '../components/profile/RatingSummary.jsx'
+import ReviewList from '../components/profile/ReviewList.jsx'
+
+function Profile({ userId }) {
+  const [profile, setProfile] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let ignore = false
+
+    async function loadProfile() {
+      try {
+        const data = await getJson('/profiles/' + userId)
+        if (!ignore) setProfile(data)
+      } catch (err) {
+        if (!ignore) setError(err.message)
+      }
+      if (!ignore) setLoading(false)
+    }
+
+    loadProfile()
+    return () => {
+      ignore = true
+    }
+  }, [userId])
+
+  if (loading) {
+    return <p className="p-10 text-center text-[#7f8b6a]">Loading profile...</p>
+  }
+  if (error) {
+    return <p className="p-10 text-center text-[#b83f45]">{error}</p>
+  }
+
+  const isAdmin = profile.role === 'ADMIN'
+
+  return (
+    <main className="mx-auto flex max-w-[1040px] flex-col gap-6 p-4 md:p-10">
+      <ProfileHeader profile={profile} isMe={profile.userId === CURRENT_USER_ID} />
+      <AccountNotice accountStatus={profile.accountStatus} />
+
+      {!isAdmin && (
+        <section className="grid gap-6 md:grid-cols-[1fr_280px]">
+          <div className="rounded-2xl bg-[#1f3a30] p-6 text-[#f4efe6]">
+            <RankProgress rank={profile.rank} />
+          </div>
+          <div className="rounded-2xl bg-[#fbf8f2] p-6">
+            <ProfileDetails profile={profile} />
+          </div>
+        </section>
+      )}
+
+      {!isAdmin && (
+        <section>
+          <h2 className="mb-3 font-display text-xl font-black text-[#1f3a30]">THE GUILD LADDER</h2>
+          <RankLadder currentLevel={profile.rank.level} />
+        </section>
+      )}
+
+      {!isAdmin && (
+        <section className="rounded-2xl bg-[#efe6d6] p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-xl font-black text-[#1f3a30]">REVIEWS</h2>
+            <RatingSummary averageRating={profile.averageRating} reviewCount={profile.reviewCount} />
+          </div>
+          <ReviewList reviews={profile.reviews} />
+        </section>
+      )}
+
+      {isAdmin && (
+        <p className="rounded-2xl bg-[#fbf8f2] p-6 text-[#6d7660]">
+          Admins keep the guild safe. They don’t take quests, so they have no rank or reviews.
+        </p>
+      )}
+    </main>
+  )
+}
+
+export default Profile
