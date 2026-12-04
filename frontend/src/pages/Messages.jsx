@@ -108,8 +108,8 @@ function Messages({ initialQuestId }) {
   }
 
   return (
-    <main className="mx-auto grid h-[calc(100vh-76px)] max-w-[1240px] grid-cols-1 gap-4 p-4 md:grid-cols-[320px_1fr] md:p-6">
-      <aside className="min-h-0 overflow-y-auto rounded-2xl bg-[#fbf8f2] p-5">
+    <main className="mx-auto grid max-w-[1240px] grid-cols-1 gap-4 p-4 md:h-[calc(100vh-76px)] md:grid-cols-[320px_1fr] md:p-6">
+      <aside className="max-h-72 min-h-0 overflow-y-auto rounded-2xl bg-[#fbf8f2] p-5 md:max-h-none">
         <h1 className="mb-5 font-display text-3xl font-black text-[#1f3a30]">MESSAGES</h1>
         {loading && <p className="text-sm text-[#7f8b6a]">Loading chats...</p>}
         {error && <p className="text-sm text-[#b83f45]">{error}</p>}
