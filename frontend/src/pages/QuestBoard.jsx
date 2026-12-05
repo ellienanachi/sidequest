@@ -74,9 +74,11 @@ function QuestBoard({ me }) {
     }
   }, [applied])
 
+  // A copy, so pressing Search again with the same filters still reloads
+  // (React skips the reload when it gets the same object back, and "Loading..." would stay on).
   function handleSearch(next) {
     setLoading(true)
-    setApplied(next)
+    setApplied({ ...next })
   }
 
   function handleClear() {

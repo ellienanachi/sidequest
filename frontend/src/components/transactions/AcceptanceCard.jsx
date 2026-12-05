@@ -131,7 +131,7 @@ function AcceptanceCard({ item, onAction, onReview }) {
         )}
       </div>
 
-      {confirmingCancel && (
+      {confirmingCancel && canCancel && (
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-[#b83f45]/10 p-3 text-sm">
           <span>
             {isAdventurer ? 'The quest goes back on the board for someone else.' : 'The quest is cancelled.'}

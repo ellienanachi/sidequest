@@ -44,7 +44,7 @@ function pickPage({ parts, query }, me, onMeChange) {
     case 'quests': {
       const questId = toId(second)
       if (!questId) break
-      return { page: <QuestDetails key={questId} questId={questId} me={me} />, activePage: 'board' }
+      return { page: <QuestDetails key={questId} questId={questId} me={me} onMeChange={onMeChange} />, activePage: 'board' }
     }
     case 'post': {
       // #/post is a new quest, #/post?edit=4 edits quest 4, #/post?repost=4 posts quest 4 again.

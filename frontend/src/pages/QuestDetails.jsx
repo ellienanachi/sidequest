@@ -11,7 +11,7 @@ import PosterCard from '../components/quest/PosterCard.jsx'
 import QuestActions from '../components/quest/QuestActions.jsx'
 import ReportQuestButton from '../components/quest/ReportQuestButton.jsx'
 
-function QuestDetails({ questId, me }) {
+function QuestDetails({ questId, me, onMeChange }) {
   const [quest, setQuest] = useState(null)
   const [chat, setChat] = useState(null) // your conversation about this quest, if any
   const [isSaved, setIsSaved] = useState(false)
@@ -51,6 +51,7 @@ function QuestDetails({ questId, me }) {
     await postJson('/acceptances', { questId, adventurerId: CURRENT_USER_ID })
     setNotice('You accepted this quest! The quest giver pays the reward into escrow next. Say hi in the chat.')
     setReloadCount(reloadCount + 1)
+    onMeChange(await getJson('/users/' + CURRENT_USER_ID)) // the energy meter in the top bar
   }
 
   async function handleCancel() {
