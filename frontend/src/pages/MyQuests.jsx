@@ -1,20 +1,22 @@
-// My Quests page: every quest you're part of, as quest giver or adventurer, and your energy.
-// Your chats (GET /api/messages/conversations) say which quests and who the other person is;
-// GET /api/acceptances says who the adventurer is, so we know your role.
+// My Quests page (Objective 4): every quest you're part of, with the escrow steps and buttons,
+// the quests you posted, and your energy.
+// GET /api/acceptances?userId=, GET /api/quests/posted?userId=, POST /api/acceptances/{id}/{action}.
 import { useEffect, useState } from 'react'
 import { CURRENT_USER_ID } from '../currentUser.js'
 import { getJson, postJson } from '../utils/api.js'
 import EnergyMeter from '../components/transactions/EnergyMeter.jsx'
 import AcceptanceCard from '../components/transactions/AcceptanceCard.jsx'
+import PostedQuestRow from '../components/transactions/PostedQuestRow.jsx'
 
 const FILTERS = [
   { value: 'ALL', label: 'All' },
   { value: 'ADVENTURER', label: 'Quests I’m doing' },
-  { value: 'GIVER', label: 'Quests I posted' },
+  { value: 'GIVER', label: 'My quests someone took' },
 ]
 
-function MyQuests({ me }) {
-  const [items, setItems] = useState([])
+function MyQuests({ me, onMeChange }) {
+  const [acceptances, setAcceptances] = useState([])
+  const [posted, setPosted] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('ALL')
@@ -24,19 +26,14 @@ function MyQuests({ me }) {
 
     async function loadMine() {
       try {
-        const [conversations, acceptances] = await Promise.all([
-          getJson('/messages/conversations?userId=' + CURRENT_USER_ID),
-          getJson('/acceptances'),
+        const [acceptanceData, postedData] = await Promise.all([
+          getJson('/acceptances?userId=' + CURRENT_USER_ID),
+          getJson('/quests/posted?userId=' + CURRENT_USER_ID),
         ])
-        const adventurerOf = {}
-        acceptances.forEach((acceptance) => {
-          adventurerOf[acceptance.id] = acceptance.adventurerId
-        })
-        const mine = conversations.map((conversation) => ({
-          ...conversation,
-          isAdventurer: adventurerOf[conversation.acceptanceId] === CURRENT_USER_ID,
-        }))
-        if (!ignore) setItems(mine)
+        if (!ignore) {
+          setAcceptances(acceptanceData)
+          setPosted(postedData)
+        }
       } catch (err) {
         if (!ignore) setError(err.message)
       }
@@ -49,13 +46,27 @@ function MyQuests({ me }) {
     }
   }, [])
 
-  async function handleReview(acceptanceId, rating, comment) {
-    await postJson('/reviews', { acceptanceId, reviewerId: CURRENT_USER_ID, rating, comment })
+  // fund, done, confirm or cancel. The card shows the error if it fails.
+  async function handleAction(acceptanceId, action, body = {}) {
+    const updated = await postJson('/acceptances/' + acceptanceId + '/' + action, { userId: CURRENT_USER_ID, ...body })
+    setAcceptances(acceptances.map((item) => (item.id === acceptanceId ? updated : item)))
+    // The quest's board status changed too (e.g. back to Open after backing out).
+    setPosted(await getJson('/quests/posted?userId=' + CURRENT_USER_ID))
+    onMeChange(await getJson('/users/' + CURRENT_USER_ID))
   }
 
-  const shown = items.filter((item) => {
-    if (filter === 'ADVENTURER') return item.isAdventurer
-    if (filter === 'GIVER') return !item.isAdventurer
+  async function handleReview(acceptanceId, rating, comment) {
+    await postJson('/reviews', { acceptanceId, reviewerId: CURRENT_USER_ID, rating, comment })
+    setAcceptances(
+      acceptances.map((item) =>
+        item.id === acceptanceId ? { ...item, reviewedBy: [...item.reviewedBy, CURRENT_USER_ID] } : item
+      )
+    )
+  }
+
+  const shown = acceptances.filter((item) => {
+    if (filter === 'ADVENTURER') return item.adventurerId === CURRENT_USER_ID
+    if (filter === 'GIVER') return item.posterId === CURRENT_USER_ID
     return true
   })
 
@@ -65,10 +76,19 @@ function MyQuests({ me }) {
         <div>
           <h1 className="font-display text-4xl font-black text-[#1f3a30]">MY QUESTS</h1>
           <p className="mt-1 text-[#6d7660]">
-            Quests you accepted and quests you posted that someone took. Rate the other person once a quest is done.
+            The reward waits in escrow until the quest giver confirms the work. Rate each other once it’s done.
           </p>
         </div>
-        {me && <EnergyMeter me={me} />}
+        {me && (
+          <div>
+            <EnergyMeter me={me} />
+            {!me.guildPassActive && (
+              <a href="#/guild-pass" className="mt-2 block text-center text-sm font-semibold text-[#1f3a30] underline">
+                Get Guild Pass: no ads, energy cap 20
+              </a>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="mb-5 flex flex-wrap gap-1 rounded-full bg-[#efe6d6] p-1 md:inline-flex">
@@ -98,9 +118,29 @@ function MyQuests({ me }) {
       {!loading && !error && shown.length > 0 && (
         <ul className="flex flex-col gap-3">
           {shown.map((item) => (
-            <AcceptanceCard key={item.acceptanceId} item={item} onReview={handleReview} />
+            <AcceptanceCard key={item.id} item={item} onAction={handleAction} onReview={handleReview} />
           ))}
         </ul>
+      )}
+
+      {!loading && !error && (
+        <section className="mt-10">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-2xl font-black text-[#1f3a30]">QUESTS I POSTED</h2>
+            <a href="#/post" className="rounded-full bg-[#1f3a30] px-4 py-1.5 text-sm font-semibold text-[#f4efe6] hover:bg-[#2c5143]">
+              + Post a quest
+            </a>
+          </div>
+          {posted.length === 0 ? (
+            <p className="text-[#7f8b6a]">You haven’t posted a quest yet.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {posted.map((quest) => (
+                <PostedQuestRow key={quest.id} quest={quest} />
+              ))}
+            </ul>
+          )}
+        </section>
       )}
     </main>
   )

@@ -7,7 +7,7 @@ function EnergyMeter({ me }) {
     <div className="rounded-2xl bg-[#1f3a30] p-5 text-[#f4efe6]">
       <div className="flex items-baseline justify-between">
         <p className="text-xs font-bold tracking-wide text-[#c8b48a] uppercase">Energy ⚡</p>
-        <p className="text-xs opacity-75">{me.tier === 'GUILD_PASS' ? 'Guild Pass' : 'Free'} tier</p>
+        <p className="text-xs opacity-75">{me.guildPassActive ? 'Guild Pass' : 'Free'} tier</p>
       </div>
       <p className="font-display text-3xl font-black">
         {me.energy} <span className="text-lg opacity-60">/ {me.maxEnergy}</span>

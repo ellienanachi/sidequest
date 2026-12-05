@@ -51,6 +51,21 @@ npm run dev
 
 Open <http://localhost:5173> for the React app. While developing, Vite passes every `/api/...` request on to Spring Boot (see `frontend/vite.config.js`). The old HTML Quest Board is still at <http://localhost:8080> until it's moved to React.
 
+### Trying the app
+
+Log in with one of the sample accounts (the login page lists them while `npm run dev` runs). They all use the password `sidequest123`, and they only exist in the `dev` and `mysql` sample data.
+
+| Account | Email | Try |
+|---|---|---|
+| Juan (student) | `juan.delacruz@cit.edu` | Quest Board, Request!, My Quests, Messages, reviews, Saved and Alerts |
+| Mary, Carlo, Bea, Paolo, Jamie | `mary.mendoza@cit.edu` and so on | The other side of Juan's quests and chats |
+| Nico (new, `PENDING`) | `nico.santos@cit.edu` | Verify my ID; posting and accepting are blocked until it's approved |
+| SideQuest Admin | `admin@cit.edu` | Approvals, Reports, Users and Student IDs |
+
+Or create your own account on **Create an account** with any `@cit.edu` email. It starts `PENDING`: upload an ID photo link, log in as the admin, approve it on **Student IDs**, and log back in.
+
+The full quest lifecycle: post a quest (costs energy) → the admin approves it (followers of its category get an alert) → another student presses **Request!** → the quest giver pays into escrow on **My Quests** (GCash, Maya or QR Ph, simulated) → the adventurer marks it done → the quest giver confirms, which releases the reward minus 10% → both review each other. The finished quest can then be reposted. `QuestLifecycleFlowTest` runs the same steps through the API.
+
 The backend uses the `dev` profile: an H2 database that resets on every restart, filled with sample data.
 
 Run the tests with `./mvnw test`.
@@ -71,12 +86,30 @@ Hibernate creates the `sidequest` schema, all 16 tables and their foreign keys, 
 | `/` | Quest Board ("Near you"): search, location, size and category filters |
 | `/quest.html?id=1` | Quest details: what is needed, reward, payout after commission |
 | `GET /api/health` | `{"status":"ok","app":"SideQuest/s"}` |
-| `GET /api/quests` | Open quests. Filters: `q`, `categoryId`, `size` (`SMALL`, `MEDIUM`, `LARGE`), `location` |
+| `POST /api/auth/register` | Sign up. Body: `{"email": "ana.reyes@cit.edu", "studentId": "25-1234-567", "fullName": "Ana Reyes", "password": "...", "program": "BSIT", "yearLevel": 1, "preferredLocation": "Library"}`. Only `@cit.edu` emails; the password is hashed with BCrypt; the account starts `PENDING`. Errors: 400, 409 (email or student ID taken) |
+| `POST /api/auth/login` | `{"email": "...", "password": "..."}` → the account. Errors: 400 (wrong email or password, or banned). No tokens yet: the frontend keeps the user id |
+| `GET /api/users/{id}`, `PUT /api/users/{id}` | Your account with live energy and Guild Pass status; edit name, program, year level and preferred location |
+| `GET /api/quests` | Open quests that haven't passed their deadline. Filters: `q`, `categoryId`, `size` (`SMALL`, `MEDIUM`, `LARGE`), `location`, `minReward`, `maxReward` |
 | `GET /api/quests/{id}` | One quest with poster, reward and payout |
+| `GET /api/quests/posted?userId=1` | Every quest the student posted, any status |
+| `POST /api/quests` | Post a quest: `{"userId", "categoryId", "title", "description", "size", "reward", "location", "deadline"}`. The reward must fit the size, the deadline must be in the future, the account must be `ACTIVE`, and it costs 1 to 3 energy. Saved as `PENDING` for the admin |
+| `PUT /api/quests/{id}` | Edit your quest before someone accepts it (same body; the size can't change). It goes back to `PENDING` |
+| `POST /api/quests/{id}/cancel` | Cancel your `PENDING` or `OPEN` quest. Body: `{"userId": 1}` |
+| `POST /api/quests/{id}/repost` | Post a `COMPLETED`, `EXPIRED` or `CANCELLED` quest again. Body: `{"userId": 1, "deadline": "..."}`. Costs energy like posting |
+| `GET/POST/DELETE /api/saved-quests` | Saved quests: `?userId=`, body `{"userId", "questId"}`, `?userId=&questId=` |
+| `GET/POST/DELETE /api/category-follows` | Followed categories; approving a quest alerts its followers |
+| `GET /api/notifications?userId=1`, `POST /api/notifications/read` | Alerts, newest first; mark them all read with `{"userId": 1}` |
+| `POST /api/acceptances` | Request! `{"questId", "adventurerId"}`: an `OPEN` quest that isn't yours, `ACTIVE` account, 1 energy. The quest becomes `IN_PROGRESS` |
+| `POST /api/acceptances/{id}/fund` | The quest giver pays reward + fee (GCash 2.5%, Maya 2%, QR Ph 1.5%, stand-in rates) into escrow: `{"userId", "method"}` |
+| `POST /api/acceptances/{id}/done` | The adventurer marks it done: `{"userId"}` |
+| `POST /api/acceptances/{id}/confirm` | The quest giver confirms: the reward is released minus 10%, the adventurer gets +1 energy and +10 rank points |
+| `POST /api/acceptances/{id}/cancel` | Either side, before it's marked done. A funded quest is refunded. If the adventurer backs out the quest reopens; if the giver cancels it's cancelled |
+| `POST /api/guild-pass` | ₱49 for 30 days (cap 20, no ads): `{"userId", "method"}` |
+| `GET /api/energy-history?userId=`, `GET /api/payments?userId=` | Energy changes and payments, newest first |
 | `GET /api/categories` | Quest categories |
 | `GET /api/quest-sizes` | Reward range and energy cost per size |
 | `GET /api/users` | Users with live energy (never the password hash) |
-| `GET /api/acceptances` | Quest acceptances |
+| `GET /api/acceptances` | Quest acceptances with the escrow payment and who already reviewed; `?userId=` for one student's (as adventurer or quest giver) |
 | `POST /api/verifications` | A pending student submits their ID photo. Body: `{"userId": 8, "idPhotoUrl": "/uploads/ids/25-1007-107.jpg"}`. Errors: 400 (account not pending or invalid body), 404, 409 (one is already waiting) |
 | `GET /api/verifications` | The admin's student ID queue, oldest first. `?status=` `PENDING` (default), `APPROVED` or `REJECTED` |
 | `POST /api/verifications/{id}/approve` | The admin approves the ID and the account becomes `ACTIVE`. Body: `{"adminId": 7}`. Errors: 400 (not an admin), 404, 409 (already reviewed) |
@@ -103,7 +136,7 @@ Hibernate creates the `sidequest` schema, all 16 tables and their foreign keys, 
 
 ### Sample data (dev profile only)
 
-`DevDataSeeder` adds 7 students and 1 admin, 6 categories, 7 open quests (one is a repost of a finished quest), 2 quests waiting for admin review (Juan's is fine; Bea's asks someone to answer a graded quiz, so it's one to reject), 1 quest in progress, and 3 completed quests with reviews (so profiles have reviews to show). Nico is a new student whose account is `PENDING`, with his student ID waiting in the admin's queue; Juan's ID was already approved. The admin's report queue has a quest report and a dispute, plus one user report that was already resolved. Juan has chats with Carlo (1 unread, about the same disagreement as Carlo's dispute), Mary and Jamie, and an empty one with Paolo. Names and quests follow the Figma prototype. Each student has sample rank points so every rank shows up, from Bea (Recruit) to Jamie (Legend); Juan is a Squire, like the Figma profile. Every password hash is the placeholder `CHANGE_ME`; these are not real accounts.
+`DevDataSeeder` adds 7 students and 1 admin, 6 categories, 7 open quests (one is a repost of a finished quest), 2 quests waiting for admin review (Juan's is fine; Bea's asks someone to answer a graded quiz, so it's one to reject), 1 quest in progress, and 3 completed quests with reviews (so profiles have reviews to show). Nico is a new student whose account is `PENDING`, with his student ID waiting in the admin's queue; Juan's ID was already approved. The admin's report queue has a quest report and a dispute, plus one user report that was already resolved. Juan has chats with Carlo (1 unread, about the same disagreement as Carlo's dispute), Mary and Jamie, and an empty one with Paolo. Names and quests follow the Figma prototype. Each student has sample rank points so every rank shows up, from Bea (Recruit) to Jamie (Legend); Juan is a Squire, like the Figma profile. Every sample account's password is `sidequest123` (hashed with BCrypt); these are not real accounts.
 
 ## Workbook rules in the code
 
@@ -166,17 +199,13 @@ Never commit real passwords. `.env` files are git-ignored.
 
 ## Open questions
 
-- Energy and refund rules when a quest is cancelled, and the refund window.
-- What happens if a quest giver never funds an accepted quest.
+- Energy isn't refunded when a quest or an acceptance is cancelled (only when an admin rejects a quest). A funded quest is refunded in full. Confirm with the team.
+- What happens if a quest giver never funds an accepted quest (today the adventurer can back out).
 - Whether a suspended or banned student gets a notification with the reason (needs a new `NotificationType`), and what happens to their open quests and acceptances.
 
 ## TODO
 
-- Move the Quest Board and Quest Details pages to React
-- Spring Security: register with CIT-U email, log in, roles, admin-only endpoints
-- Create/update endpoints with request DTOs and validation
-- Accept → fund → done → confirm flow, Guild Pass, ads
-- PayMongo test-mode gateway
-- Objective 5: award rank points when a quest is completed (waits for the complete step). Guild ranks, profiles, reviews, reports and disputes, quest approvals, messaging, and suspend/ban are done.
-- Posting and accepting quests (Objectives 2 to 4) should allow only `ACTIVE` accounts
-- ERD: add `read_at` to `messages` (added in the code for the unread badge)
+- Spring Security sessions or JWT, and admin-only endpoints. Sign-up and login exist, but the API still trusts the `userId` in each request
+- PayMongo test-mode gateway (payments use the simulated gateway)
+- Uploading ID and quest photos (today a link is pasted)
+- ERD: add `read_at` to `messages`, and `gateway_reference` and `created_at` to `payments` (added in the code)
