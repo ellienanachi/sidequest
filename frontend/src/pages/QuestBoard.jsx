@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { getJson } from '../utils/api.js'
 import QuestCard from '../components/QuestCard.jsx'
 import QuestFilters from '../components/discovery/QuestFilters.jsx'
+import AdSlot from '../components/discovery/AdSlot.jsx'
 
-const NO_FILTERS = { q: '', categoryId: '', size: '', location: '' }
+const NO_FILTERS = { q: '', categoryId: '', size: '', location: '', minReward: '', maxReward: '' }
 
 // {q: "print", size: ""} -> "?q=print". Empty filters are left out.
 function toQuery(filters) {
@@ -16,8 +17,8 @@ function toQuery(filters) {
 }
 
 // The Quest Board ("Near you"): every open quest from GET /api/quests,
-// narrowed down by the search box and filters.
-function QuestBoard() {
+// narrowed down by the search box and filters. Free accounts see an ad slot (Guild Pass removes it).
+function QuestBoard({ me }) {
   const [quests, setQuests] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -93,10 +94,13 @@ function QuestBoard() {
         filters={filters}
         categories={categories}
         sizes={sizes}
+        nearMe={me ? me.preferredLocation : null}
         onChange={setFilters}
         onSearch={handleSearch}
         onClear={handleClear}
       />
+
+      {me && me.role !== 'ADMIN' && !me.guildPassActive && <AdSlot />}
 
       {loading && <p className="text-[#7f8b6a]">Loading quests...</p>}
 

@@ -1,10 +1,11 @@
-// QuestFilters: the search box and the category, size and location filters above the board.
+// QuestFilters: the search box and the category, size, location and reward filters above the board.
+// "Near me" fills in the location you set on your profile.
 // The parent owns the values; this component only draws them and reports changes.
 import { peso, titleCase } from '../../utils/format.js'
 
 const FIELD = 'rounded-full border border-[#c8b48a] bg-[#fbf8f2] px-4 py-2 text-sm outline-none focus:border-[#1f3a30]'
 
-function QuestFilters({ filters, categories, sizes, onChange, onSearch, onClear }) {
+function QuestFilters({ filters, categories, sizes, nearMe, onChange, onSearch, onClear }) {
   function handleSubmit(e) {
     e.preventDefault()
     onSearch(filters)
@@ -17,7 +18,7 @@ function QuestFilters({ filters, categories, sizes, onChange, onSearch, onClear 
     onSearch(next)
   }
 
-  const hasFilters = filters.q || filters.categoryId || filters.size || filters.location
+  const hasFilters = Object.values(filters).some(Boolean)
 
   return (
     <form onSubmit={handleSubmit} className="mb-8 flex flex-wrap gap-2">
@@ -52,6 +53,33 @@ function QuestFilters({ filters, categories, sizes, onChange, onSearch, onClear 
         onChange={(e) => onChange({ ...filters, location: e.target.value })}
         placeholder="Location, e.g. Library"
         className={FIELD + ' w-44'}
+      />
+      {nearMe && (
+        <button
+          type="button"
+          onClick={() => handleSelect('location', nearMe)}
+          className="rounded-full border border-[#1f3a30] px-4 py-2 text-sm font-semibold text-[#1f3a30] hover:bg-[#efe6d6]"
+        >
+          📍 Near me
+        </button>
+      )}
+      <input
+        type="number"
+        min="0"
+        value={filters.minReward}
+        onChange={(e) => onChange({ ...filters, minReward: e.target.value })}
+        placeholder="Min ₱"
+        aria-label="Minimum reward"
+        className={FIELD + ' w-24'}
+      />
+      <input
+        type="number"
+        min="0"
+        value={filters.maxReward}
+        onChange={(e) => onChange({ ...filters, maxReward: e.target.value })}
+        placeholder="Max ₱"
+        aria-label="Maximum reward"
+        className={FIELD + ' w-24'}
       />
       <button
         type="submit"
