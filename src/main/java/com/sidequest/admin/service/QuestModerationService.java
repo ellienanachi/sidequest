@@ -8,8 +8,10 @@ import com.sidequest.admin.dto.PendingQuestDto;
 import com.sidequest.common.web.BadRequestException;
 import com.sidequest.common.web.ConflictException;
 import com.sidequest.common.web.NotFoundException;
+import com.sidequest.discovery.entity.CategoryFollow;
 import com.sidequest.discovery.entity.Notification;
 import com.sidequest.discovery.entity.NotificationType;
+import com.sidequest.discovery.repository.CategoryFollowRepository;
 import com.sidequest.discovery.repository.NotificationRepository;
 import com.sidequest.quest.entity.Quest;
 import com.sidequest.quest.entity.QuestStatus;
@@ -39,6 +41,7 @@ public class QuestModerationService {
 	private final UserRepository userRepository;
 	private final NotificationRepository notificationRepository;
 	private final EnergyTransactionRepository energyTransactionRepository;
+	private final CategoryFollowRepository categoryFollowRepository;
 
 	// The approval queue (PENDING by default), oldest first, so nobody waits too long.
 	@Transactional(readOnly = true)
@@ -71,6 +74,20 @@ public class QuestModerationService {
 		quest.setStatus(QuestStatus.OPEN);
 		notify(quest, NotificationType.QUEST_APPROVED,
 				"Your quest \"" + quest.getTitle() + "\" was approved and is now on the Quest Board.");
+
+		// Quest alerts (Objective 3): everyone following this category hears about it, except the poster.
+		for (CategoryFollow follow : categoryFollowRepository.findByCategoryId(quest.getCategory().getId())) {
+			if (follow.getUser().getId().equals(quest.getPoster().getId())) {
+				continue;
+			}
+			Notification alert = new Notification();
+			alert.setUser(follow.getUser());
+			alert.setQuest(quest);
+			alert.setType(NotificationType.QUEST_ALERT);
+			alert.setMessage("New " + quest.getCategory().getName() + " quest: \"" + quest.getTitle()
+					+ "\" for ₱" + quest.getReward().stripTrailingZeros().toPlainString() + ".");
+			notificationRepository.save(alert);
+		}
 		return PendingQuestDto.from(quest); // saved automatically when the transaction ends
 	}
 
