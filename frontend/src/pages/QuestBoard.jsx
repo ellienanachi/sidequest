@@ -1,61 +1,135 @@
 import { useEffect, useState } from 'react'
+import { getJson } from '../utils/api.js'
 import QuestCard from '../components/QuestCard.jsx'
+import QuestFilters from '../components/discovery/QuestFilters.jsx'
+import AdSlot from '../components/discovery/AdSlot.jsx'
 
-// The Quest Board ("Near you"): every open quest from GET /api/quests.
-// A page is just a component too. We keep pages in src/pages and the
-// smaller pieces they use in src/components.
-function QuestBoard() {
-  const [quests, setQuests] = useState([])    // starts empty, filled by the fetch
+const NO_FILTERS = { q: '', categoryId: '', size: '', location: '', minReward: '', maxReward: '' }
+
+// {q: "print", size: ""} -> "?q=print". Empty filters are left out.
+function toQuery(filters) {
+  const params = new URLSearchParams()
+  Object.entries(filters).forEach(([name, value]) => {
+    if (value.trim()) params.set(name, value.trim())
+  })
+  const text = params.toString()
+  return text ? '?' + text : ''
+}
+
+// The Quest Board ("Near you"): every open quest from GET /api/quests,
+// narrowed down by the search box and filters. Free accounts see an ad slot (Guild Pass removes it).
+function QuestBoard({ me }) {
+  const [quests, setQuests] = useState([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [error, setError] = useState('')
 
-  // Same pattern as the health check: fetch once when the page first shows.
+  const [categories, setCategories] = useState([])
+  const [sizes, setSizes] = useState([])
+
+  const [filters, setFilters] = useState(NO_FILTERS) // what is typed in the boxes
+  const [applied, setApplied] = useState(NO_FILTERS) // what the board is showing
+
+  // The dropdown choices, once.
   useEffect(() => {
-    fetch('/api/quests')
-      .then((response) => {
-        if (!response.ok) throw new Error('HTTP ' + response.status)
-        return response.json()
-      })
-      .then((data) => setQuests(data))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false)) // runs after success or failure
+    let ignore = false
+
+    async function loadChoices() {
+      try {
+        const [categoryData, sizeData] = await Promise.all([getJson('/categories'), getJson('/quest-sizes')])
+        if (!ignore) {
+          setCategories(categoryData)
+          setSizes(sizeData)
+        }
+      } catch {
+        // The board shows the error from the quest list below.
+      }
+    }
+
+    loadChoices()
+    return () => {
+      ignore = true
+    }
   }, [])
 
+  // The quests, again every time a search is applied.
+  useEffect(() => {
+    let ignore = false
+
+    async function loadQuests() {
+      try {
+        const data = await getJson('/quests' + toQuery(applied))
+        if (!ignore) {
+          setQuests(data)
+          setError('')
+        }
+      } catch (err) {
+        if (!ignore) setError(err.message)
+      }
+      if (!ignore) setLoading(false)
+    }
+
+    loadQuests()
+    return () => {
+      ignore = true
+    }
+  }, [applied])
+
+  function handleSearch(next) {
+    setLoading(true)
+    setApplied(next)
+  }
+
+  function handleClear() {
+    setFilters(NO_FILTERS)
+    handleSearch(NO_FILTERS)
+  }
+
+  const isFiltered = toQuery(applied) !== ''
+
   return (
-    // <> ... </> is a Fragment: it groups elements without adding an extra div.
-    <>
-      <header className="header">
-        <h1 className="brand">SIDEQUEST</h1>
-      </header>
+    <main className="mx-auto max-w-[1240px] px-4 py-8 md:px-10">
+      <h1 className="mb-4 font-display text-5xl leading-none font-black text-[#1f3a30] md:text-6xl">NEAR YOU!!</h1>
 
-      <main className="content">
-        <h2 className="title-xl">NEAR YOU!!</h2>
+      <QuestFilters
+        filters={filters}
+        categories={categories}
+        sizes={sizes}
+        nearMe={me ? me.preferredLocation : null}
+        onChange={setFilters}
+        onSearch={handleSearch}
+        onClear={handleClear}
+      />
 
-        {loading && <p className="state">Loading quests...</p>}
+      {me && me.role !== 'ADMIN' && !me.guildPassActive && <AdSlot />}
 
-        {error && (
-          <p className="state">
-            Couldn't load quests ({error}). Is Spring Boot running on port 8080?
+      {loading && <p className="text-[#7f8b6a]">Loading quests...</p>}
+
+      {!loading && error && (
+        <p className="rounded-2xl border-2 border-dashed border-[#7f8b6a] px-4 py-12 text-center text-[#b83f45]">
+          Couldn’t load quests ({error}). Is Spring Boot running on port 8080?
+        </p>
+      )}
+
+      {!loading && !error && quests.length === 0 && (
+        <p className="rounded-2xl border-2 border-dashed border-[#7f8b6a] px-4 py-12 text-center text-[#6d7660]">
+          {isFiltered ? 'No quests match that search. Try fewer filters.' : 'No open quests right now. Check back later!'}
+        </p>
+      )}
+
+      {!loading && !error && quests.length > 0 && (
+        <>
+          <p className="mb-6 text-sm text-[#6d7660]">
+            {quests.length} open {quests.length === 1 ? 'quest' : 'quests'}
           </p>
-        )}
-
-        {!loading && !error && quests.length === 0 && (
-          <p className="state">No open quests right now. Check back later!</p>
-        )}
-
-        {quests.length > 0 && (
-          <>
-            <p className="count">{quests.length} open quests</p>
-            <div className="grid">
-              {/* One QuestCard per quest. "key" helps React tell the cards apart. */}
-              {quests.map((quest) => (
-                <QuestCard key={quest.id} quest={quest} />
-              ))}
-            </div>
-          </>
-        )}
-      </main>
-    </>
+          <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-2">
+            {/* One QuestCard per quest. "key" helps React tell the cards apart. */}
+            {quests.map((quest) => (
+              <QuestCard key={quest.id} quest={quest} />
+            ))}
+          </div>
+        </>
+      )}
+    </main>
   )
 }
 

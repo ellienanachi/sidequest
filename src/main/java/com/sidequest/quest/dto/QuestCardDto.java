@@ -2,16 +2,18 @@ package com.sidequest.quest.dto;
 
 import com.sidequest.quest.entity.Quest;
 import com.sidequest.quest.entity.QuestSize;
+import com.sidequest.quest.entity.QuestStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-// One card on the Quest Board.
+// One card on the Quest Board, in Saved Quests, or in "Quests I posted".
 public record QuestCardDto(
 		Long id,
 		String title,
 		String description,
 		QuestSize size,
+		QuestStatus status,
 		BigDecimal reward,
 		String location,
 		LocalDateTime deadline,
@@ -28,6 +30,7 @@ public record QuestCardDto(
 				quest.getTitle(),
 				quest.getDescription(),
 				quest.getSize(),
+				quest.getStatus(),
 				quest.getReward(),
 				quest.getLocation(),
 				quest.getDeadline(),

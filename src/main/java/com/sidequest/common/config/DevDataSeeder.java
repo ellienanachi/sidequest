@@ -29,6 +29,7 @@ import com.sidequest.transaction.entity.QuestAcceptance;
 import com.sidequest.transaction.repository.QuestAcceptanceRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,8 +46,9 @@ import java.time.LocalTime;
 @RequiredArgsConstructor
 public class DevDataSeeder implements CommandLineRunner {
 
-	// Obvious placeholder. Real hashing (BCrypt) comes with Spring Security.
-	private static final String PLACEHOLDER_HASH = "CHANGE_ME";
+	// Every sample account logs in with this password (dev and mysql profiles only).
+	// The README lists the sample emails.
+	public static final String DEMO_PASSWORD = "sidequest123";
 
 	private final UserRepository userRepository;
 	private final ProfileRepository profileRepository;
@@ -58,6 +60,10 @@ public class DevDataSeeder implements CommandLineRunner {
 	private final StudentVerificationRepository verificationRepository;
 	private final ReportRepository reportRepository;
 	private final MessageRepository messageRepository;
+	private final PasswordEncoder passwordEncoder;
+
+	// BCrypt is slow on purpose, so hash the shared demo password once.
+	private String demoPasswordHash;
 
 	@Override
 	@Transactional
@@ -66,6 +72,7 @@ public class DevDataSeeder implements CommandLineRunner {
 		if (userRepository.count() > 0) {
 			return;
 		}
+		demoPasswordHash = passwordEncoder.encode(DEMO_PASSWORD);
 
 		User juan = createUser("juan.delacruz@cit.edu", "22-1001-101", "Juan Dela Cruz", "BSIT", 3, "CCS Building", 95);
 		User mary = createUser("mary.mendoza@cit.edu", "22-1002-102", "Mary Mendoza", "BSIT", 3, "CCS Building", 40);
@@ -155,10 +162,22 @@ public class DevDataSeeder implements CommandLineRunner {
 		createReview(debugging, juan, 5, "Found the problem in 10 minutes and explained it well.");
 		createReview(debugging, jamie, 3, "Okay, but the quest description was missing some details.");
 
+		// Cancelled after Juan accepted it, so its chat is closed (read-only) on the Messages page.
+		Quest charger = createQuest(bea, equipment, "Borrow a USB-C charger",
+				"My laptop is at 5% and I have a presentation at 1 PM. I need a USB-C charger for an hour.",
+				QuestSize.SMALL, "30", "Library", 1, QuestStatus.CANCELLED);
+		QuestAcceptance chargerChat = new QuestAcceptance();
+		chargerChat.setQuest(charger);
+		chargerChat.setAdventurer(juan);
+		chargerChat.setStatus(AcceptanceStatus.CANCELLED);
+		acceptanceRepository.save(chargerChat);
+
 		// Chats for the Messages page (Objective 5). read = false leaves it unread for the other person.
 		// Juan has 1 unread from Carlo (the same disagreement as Carlo's dispute report below), and Jamie
 		// has 1 unread from Juan. The tutoring chat is seeded last so it tops Juan's list (newest first).
-		// The tripod quest has no messages yet, so it shows as an empty chat.
+		// The tripod quest has no messages yet, so it shows as an empty chat. The charger chat is closed.
+		createMessage(charger, juan, "I have one! Where are you in the library?", true);
+		createMessage(charger, bea, "Sorry, my blockmate lent me hers. I'm cancelling the quest.", true);
 		createMessage(debugging.getQuest(), juan, "My app won't start. It says it can't connect to the database.", true);
 		createMessage(debugging.getQuest(), jamie, "Your database password in application.properties was wrong. Fixed it, try again.", true);
 		createMessage(debugging.getQuest(), juan, "It works now, thank you!", false);
@@ -250,7 +269,7 @@ public class DevDataSeeder implements CommandLineRunner {
 		user.setEmail(email);
 		user.setStudentId(studentId);
 		user.setFullName(fullName);
-		user.setPasswordHash(PLACEHOLDER_HASH);
+		user.setPasswordHash(demoPasswordHash);
 		user.setStatus(UserStatus.ACTIVE); // already verified
 		user.setPreferredLocation(preferredLocation);
 		userRepository.save(user);

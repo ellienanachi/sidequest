@@ -6,6 +6,8 @@ public enum NotificationType {
 	QUEST_REJECTED,
 	QUEST_ACCEPTED,
 	QUEST_FUNDED,
+	QUEST_DONE,      // the adventurer marked it done, the giver should confirm
 	QUEST_COMPLETED,
+	QUEST_CANCELLED,
 	PAYMENT
 }
