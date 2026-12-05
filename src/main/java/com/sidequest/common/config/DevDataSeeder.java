@@ -29,6 +29,7 @@ import com.sidequest.transaction.entity.QuestAcceptance;
 import com.sidequest.transaction.repository.QuestAcceptanceRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,8 +46,9 @@ import java.time.LocalTime;
 @RequiredArgsConstructor
 public class DevDataSeeder implements CommandLineRunner {
 
-	// Obvious placeholder. Real hashing (BCrypt) comes with Spring Security.
-	private static final String PLACEHOLDER_HASH = "CHANGE_ME";
+	// Every sample account logs in with this password (dev and mysql profiles only).
+	// The README lists the sample emails.
+	public static final String DEMO_PASSWORD = "sidequest123";
 
 	private final UserRepository userRepository;
 	private final ProfileRepository profileRepository;
@@ -58,6 +60,10 @@ public class DevDataSeeder implements CommandLineRunner {
 	private final StudentVerificationRepository verificationRepository;
 	private final ReportRepository reportRepository;
 	private final MessageRepository messageRepository;
+	private final PasswordEncoder passwordEncoder;
+
+	// BCrypt is slow on purpose, so hash the shared demo password once.
+	private String demoPasswordHash;
 
 	@Override
 	@Transactional
@@ -66,6 +72,7 @@ public class DevDataSeeder implements CommandLineRunner {
 		if (userRepository.count() > 0) {
 			return;
 		}
+		demoPasswordHash = passwordEncoder.encode(DEMO_PASSWORD);
 
 		User juan = createUser("juan.delacruz@cit.edu", "22-1001-101", "Juan Dela Cruz", "BSIT", 3, "CCS Building", 95);
 		User mary = createUser("mary.mendoza@cit.edu", "22-1002-102", "Mary Mendoza", "BSIT", 3, "CCS Building", 40);
@@ -262,7 +269,7 @@ public class DevDataSeeder implements CommandLineRunner {
 		user.setEmail(email);
 		user.setStudentId(studentId);
 		user.setFullName(fullName);
-		user.setPasswordHash(PLACEHOLDER_HASH);
+		user.setPasswordHash(demoPasswordHash);
 		user.setStatus(UserStatus.ACTIVE); // already verified
 		user.setPreferredLocation(preferredLocation);
 		userRepository.save(user);
