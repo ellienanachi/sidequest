@@ -21,7 +21,7 @@ function StarRating({ rating, onChange, size = 'text-base' }) {
             key={star}
             type="button"
             onClick={() => onChange(star)}
-            aria-label={star + ' stars'}
+            aria-label={star === 1 ? '1 star' : star + ' stars'}
             className={color + ' hover:scale-110'}
           >
             ★
