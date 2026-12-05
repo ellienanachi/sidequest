@@ -5,6 +5,9 @@ import com.sidequest.quest.entity.QuestSize;
 import com.sidequest.quest.entity.QuestStatus;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
 // Small building blocks for Quest Board searches. Combine them with .and(...).
 // Each one is only added when its filter is set, so empty filters never reach the database.
 public final class QuestFilters {
@@ -34,5 +37,18 @@ public final class QuestFilters {
 		return (root, query, cb) -> cb.or(
 				cb.like(cb.lower(root.get("title")), pattern),
 				cb.like(cb.lower(root.get("description")), pattern));
+	}
+
+	public static Specification<Quest> rewardAtLeast(BigDecimal min) {
+		return (root, query, cb) -> cb.greaterThanOrEqualTo(root.get("reward"), min);
+	}
+
+	public static Specification<Quest> rewardAtMost(BigDecimal max) {
+		return (root, query, cb) -> cb.lessThanOrEqualTo(root.get("reward"), max);
+	}
+
+	// Hides quests whose deadline passed but that the expiry job hasn't marked EXPIRED yet.
+	public static Specification<Quest> deadlineAfter(LocalDateTime now) {
+		return (root, query, cb) -> cb.or(cb.isNull(root.get("deadline")), cb.greaterThan(root.get("deadline"), now));
 	}
 }

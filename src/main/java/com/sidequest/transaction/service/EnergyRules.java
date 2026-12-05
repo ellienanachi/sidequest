@@ -55,4 +55,16 @@ public final class EnergyRules {
 	public static long minutesUntilNext(User user, LocalDateTime now) {
 		return minutesUntilNext(user.getEnergy(), user.getEnergyUpdatedAt(), maxEnergy(user, now), now);
 	}
+
+	// Stores a new live value (after spending or gaining energy). Keeps the minutes already
+	// counted toward the next +1, so spending energy doesn't reset the recovery timer.
+	// A full meter has no timer running, so the timer starts now.
+	public static void store(User user, int newEnergy, LocalDateTime now) {
+		int max = maxEnergy(user, now);
+		int current = currentEnergy(user, now);
+		long minutesTowardNext = current >= max ? 0
+				: Math.max(0, Duration.between(user.getEnergyUpdatedAt(), now).toMinutes()) % RECOVERY_MINUTES;
+		user.setEnergy(newEnergy);
+		user.setEnergyUpdatedAt(now.minusMinutes(minutesTowardNext));
+	}
 }
