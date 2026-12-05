@@ -2,7 +2,7 @@
 // App gives it key={userId}, so opening another profile starts this page fresh.
 import { useEffect, useState } from 'react'
 import { CURRENT_USER_ID } from '../currentUser.js'
-import { getJson } from '../utils/api.js'
+import { getJson, putJson } from '../utils/api.js'
 import ProfileHeader from '../components/profile/ProfileHeader.jsx'
 import AccountNotice from '../components/profile/AccountNotice.jsx'
 import ProfileDetails from '../components/profile/ProfileDetails.jsx'
@@ -10,11 +10,13 @@ import RankProgress from '../components/profile/RankProgress.jsx'
 import RankLadder from '../components/profile/RankLadder.jsx'
 import RatingSummary from '../components/profile/RatingSummary.jsx'
 import ReviewList from '../components/profile/ReviewList.jsx'
+import EditProfileForm from '../components/profile/EditProfileForm.jsx'
 
-function Profile({ userId }) {
+function Profile({ userId, onMeChange }) {
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [editing, setEditing] = useState(false)
 
   useEffect(() => {
     let ignore = false
@@ -43,11 +45,30 @@ function Profile({ userId }) {
   }
 
   const isAdmin = profile.role === 'ADMIN'
+  const isMe = profile.userId === CURRENT_USER_ID
+
+  async function handleSave(changes) {
+    const user = await putJson('/users/' + userId, changes)
+    setProfile({ ...profile, ...changes, fullName: user.fullName, preferredLocation: user.preferredLocation })
+    onMeChange(user)
+    setEditing(false)
+  }
 
   return (
     <main className="mx-auto flex max-w-[1040px] flex-col gap-6 p-4 md:p-10">
-      <ProfileHeader profile={profile} isMe={profile.userId === CURRENT_USER_ID} />
+      <ProfileHeader profile={profile} isMe={isMe} />
       <AccountNotice accountStatus={profile.accountStatus} />
+
+      {isMe && !isAdmin && !editing && (
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="self-start rounded-full border border-[#1f3a30] px-4 py-1.5 text-sm font-semibold text-[#1f3a30] hover:bg-[#efe6d6]"
+        >
+          Edit profile
+        </button>
+      )}
+      {editing && <EditProfileForm profile={profile} onSave={handleSave} onCancel={() => setEditing(false)} />}
 
       {!isAdmin && (
         <section className="grid gap-6 md:grid-cols-[1fr_280px]">

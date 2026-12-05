@@ -18,6 +18,8 @@ public record UserDto(
 		Role role,
 		UserStatus status,
 		Tier tier,
+		LocalDateTime tierExpiresAt, // when the Guild Pass ends; null for free students
+		boolean guildPassActive,     // true while the Guild Pass hasn't run out: no ads, cap 20
 		int energy,
 		int maxEnergy,
 		long minutesUntilNextEnergy,
@@ -33,6 +35,8 @@ public record UserDto(
 				user.getRole(),
 				user.getStatus(),
 				user.getTier(),
+				user.getTierExpiresAt(),
+				EnergyRules.hasActiveGuildPass(user, now),
 				EnergyRules.currentEnergy(user, now),
 				EnergyRules.maxEnergy(user, now),
 				EnergyRules.minutesUntilNext(user, now),
