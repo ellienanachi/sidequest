@@ -27,4 +27,7 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
 	// Spring writes this query from the method name: "does a review with this acceptance and reviewer exist?"
 	boolean existsByAcceptanceIdAndReviewerId(Long acceptanceId, Long reviewerId);
+
+	// Who already reviewed this acceptance, so My Quests can hide the Rate button.
+	List<Review> findByAcceptanceId(Long acceptanceId);
 }

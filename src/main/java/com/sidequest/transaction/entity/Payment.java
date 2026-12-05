@@ -5,8 +5,10 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 // Money for a quest reward (held in escrow, then released or refunded)
 // or for a Guild Pass subscription.
@@ -53,4 +55,12 @@ public class Payment {
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 20)
 	private PaymentStatus status = PaymentStatus.PENDING;
+
+	// The payment provider's id for this charge, needed to refund it.
+	@Column(name = "gateway_reference", length = 100)
+	private String gatewayReference;
+
+	@CreationTimestamp
+	@Column(name = "created_at", nullable = false, updatable = false)
+	private LocalDateTime createdAt;
 }
