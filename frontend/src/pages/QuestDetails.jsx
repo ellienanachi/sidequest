@@ -1,32 +1,39 @@
-// Quest Details page: GET /api/quests/{id}, plus your chats to know if you're part of this quest.
+// Quest Details page: GET /api/quests/{id}, your chats (to link the one about this quest)
+// and your saved quests. Request!, Save, Edit, Cancel and Repost live in QuestActions.
 // App gives it key={questId}, so opening another quest starts this page fresh.
 import { useEffect, useState } from 'react'
 import { CURRENT_USER_ID } from '../currentUser.js'
-import { getJson, postJson } from '../utils/api.js'
+import { deleteJson, getJson, postJson } from '../utils/api.js'
 import { statusLabel, shortDate } from '../utils/format.js'
 import Doodle from '../components/Doodle.jsx'
 import QuestFacts from '../components/quest/QuestFacts.jsx'
 import PosterCard from '../components/quest/PosterCard.jsx'
+import QuestActions from '../components/quest/QuestActions.jsx'
 import ReportQuestButton from '../components/quest/ReportQuestButton.jsx'
 
-function QuestDetails({ questId }) {
+function QuestDetails({ questId, me }) {
   const [quest, setQuest] = useState(null)
   const [chat, setChat] = useState(null) // your conversation about this quest, if any
+  const [isSaved, setIsSaved] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [reloadCount, setReloadCount] = useState(0) // +1 reloads the page's data
 
   useEffect(() => {
     let ignore = false
 
     async function loadQuest() {
       try {
-        const [questData, conversations] = await Promise.all([
+        const [questData, conversations, saved] = await Promise.all([
           getJson('/quests/' + questId),
           getJson('/messages/conversations?userId=' + CURRENT_USER_ID),
+          getJson('/saved-quests?userId=' + CURRENT_USER_ID),
         ])
         if (!ignore) {
           setQuest(questData)
           setChat(conversations.find((c) => c.questId === questId) || null)
+          setIsSaved(saved.some((s) => s.id === questId))
         }
       } catch (err) {
         if (!ignore) setError(err.message)
@@ -38,7 +45,28 @@ function QuestDetails({ questId }) {
     return () => {
       ignore = true
     }
-  }, [questId])
+  }, [questId, reloadCount])
+
+  async function handleRequest() {
+    await postJson('/acceptances', { questId, adventurerId: CURRENT_USER_ID })
+    setNotice('You accepted this quest! The quest giver pays the reward into escrow next. Say hi in the chat.')
+    setReloadCount(reloadCount + 1)
+  }
+
+  async function handleCancel() {
+    await postJson('/quests/' + questId + '/cancel', { userId: CURRENT_USER_ID })
+    setNotice('Your quest was cancelled.')
+    setReloadCount(reloadCount + 1)
+  }
+
+  async function handleToggleSave() {
+    if (isSaved) {
+      await deleteJson('/saved-quests?userId=' + CURRENT_USER_ID + '&questId=' + questId)
+    } else {
+      await postJson('/saved-quests', { userId: CURRENT_USER_ID, questId })
+    }
+    setIsSaved(!isSaved)
+  }
 
   async function handleReport(reason) {
     await postJson('/reports', { reporterId: CURRENT_USER_ID, targetType: 'QUEST', targetId: questId, reason })
@@ -54,6 +82,7 @@ function QuestDetails({ questId }) {
   }
 
   const isMine = quest.posterId === CURRENT_USER_ID
+  const isAdmin = me && me.role === 'ADMIN'
 
   return (
     <main className="mx-auto max-w-[1040px] p-4 md:p-10">
@@ -89,9 +118,7 @@ function QuestDetails({ questId }) {
           <QuestFacts quest={quest} />
           <PosterCard quest={quest} />
 
-          {isMine && (
-            <p className="rounded-2xl bg-[#efe6d6] p-4 text-sm">This is your quest.</p>
-          )}
+          {notice && <p className="rounded-2xl bg-[#1f3a30] p-4 text-sm text-[#f4efe6]">{notice}</p>}
 
           {chat && (
             <a
@@ -102,20 +129,19 @@ function QuestDetails({ questId }) {
             </a>
           )}
 
-          {!isMine && !chat && quest.status === 'OPEN' && (
-            <div className="rounded-2xl bg-[#fbf8f2] p-4 text-sm text-[#6d7660]">
-              <button
-                type="button"
-                disabled
-                className="mb-2 w-full rounded-2xl bg-[#c8b48a] px-4 py-3 font-display font-black tracking-wide text-[#fbf8f2] uppercase opacity-50"
-              >
-                Request!
-              </button>
-              Requesting a quest isn’t open yet in this test build. It costs {quest.energyToAccept} energy once it is.
-            </div>
+          {!isAdmin && (
+            <QuestActions
+              quest={quest}
+              me={me}
+              isMine={isMine}
+              isSaved={isSaved}
+              onRequest={handleRequest}
+              onCancel={handleCancel}
+              onToggleSave={handleToggleSave}
+            />
           )}
 
-          {!isMine && <ReportQuestButton onReport={handleReport} />}
+          {!isMine && !isAdmin && <ReportQuestButton onReport={handleReport} />}
         </aside>
       </div>
     </main>
