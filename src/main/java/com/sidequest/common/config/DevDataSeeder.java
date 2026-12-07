@@ -38,15 +38,16 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
-// Sample data for local development only (runs with the "dev" and "mysql" profiles, never "prod").
+// Sample data (runs with the "dev", "mysql" and "supabase" profiles, never "prod").
+// On Supabase it only runs once: it skips when the users table already has rows.
 // Names and quests follow the Figma prototype; rewards follow the workbook's size ranges.
 // Full name used for @Profile because our entity is also called Profile.
 @Component
-@org.springframework.context.annotation.Profile({"dev", "mysql"})
+@org.springframework.context.annotation.Profile({"dev", "mysql", "supabase"})
 @RequiredArgsConstructor
 public class DevDataSeeder implements CommandLineRunner {
 
-	// Every sample account logs in with this password (dev and mysql profiles only).
+	// Every sample account logs in with this password (dev, mysql and supabase profiles only).
 	// The README lists the sample emails.
 	public static final String DEMO_PASSWORD = "sidequest123";
 

@@ -70,6 +70,19 @@ The backend uses the `dev` profile: an H2 database that resets on every restart,
 
 Run the tests with `./mvnw test`.
 
+### Running on Supabase (optional)
+
+The `supabase` profile uses our Supabase database (PostgreSQL) instead of H2, so the data stays between restarts and the rows show up in Supabase's Table Editor.
+
+1. Copy `.env.example` to `.env` (next to `pom.xml`) and fill in the three `SUPABASE_` values from Supabase: your project > **Connect** > **Session pooler**. `.env` is git-ignored, so the password is never committed.
+2. Run:
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=supabase"
+```
+
+Hibernate creates the tables in a schema called `sidequest`, not `public` (Supabase puts `public` on a public web API, which we don't use). The sample data is added the first time, when the `users` table is empty. In the Table Editor, switch the schema to `sidequest`. The web app (`npm run dev` in `frontend`) works the same on top of it.
+
 ### Seeing the ERD in MySQL Workbench (optional)
 
 The `mysql` profile uses a local MySQL server instead of H2, so MySQL Workbench can draw the ERD from the real tables. You need MySQL Server 8 running on port 3306.
