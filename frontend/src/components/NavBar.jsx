@@ -51,7 +51,7 @@ function NavBar({ me, activePage }) {
 
     async function loadUnread() {
       try {
-        const alerts = await getJson('/notifications?userId=' + CURRENT_USER_ID)
+        const alerts = await getJson('/notifications/user/' + CURRENT_USER_ID)
         if (!ignore) setUnread(alerts.filter((alert) => !alert.read).length)
       } catch {
         // No badge if it can't load; the Alerts page shows the error.
@@ -65,11 +65,7 @@ function NavBar({ me, activePage }) {
   }, [activePage])
 
   const isAdmin = me && me.role === 'ADMIN'
-  let links = isAdmin ? ADMIN_LINKS : STUDENT_LINKS
-  // A new account still waiting for its student ID check gets a shortcut to it.
-  if (me && me.status === 'PENDING') {
-    links = [...links, { href: '#/verify', label: 'Verify my ID', page: 'verify' }]
-  }
+  const links = isAdmin ? ADMIN_LINKS : STUDENT_LINKS
 
   return (
     <header className="bg-[#1f3a30] px-6 py-4 text-[#f4efe6] md:px-10">
@@ -94,8 +90,8 @@ function NavBar({ me, activePage }) {
         {me && (
           <div className="flex items-center gap-3 text-sm">
             {!isAdmin && (
-              <span title="Energy" className="font-semibold text-[#c8b48a]">
-                ⚡ {me.energy}/{me.maxEnergy}
+              <span title="Energy: posting a quest costs 1 to 3" className="font-semibold text-[#c8b48a]">
+                ⚡ {me.energy}
               </span>
             )}
             <span className="opacity-80">{me.fullName.split(' ')[0]}</span>

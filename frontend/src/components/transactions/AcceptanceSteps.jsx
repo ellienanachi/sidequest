@@ -1,23 +1,23 @@
-// AcceptanceSteps: the escrow steps of one accepted quest, with the current one highlighted.
-// Cancelled, refunded and disputed quests show a single label instead.
+// AcceptanceSteps: the steps of one request, with the current one highlighted.
+// Declined and cancelled requests show a single label instead.
 const STEPS = [
-  { status: 'ACCEPTED', label: 'Accepted' },
-  { status: 'FUNDED', label: 'Paid into escrow' },
-  { status: 'DONE', label: 'Marked done' },
-  { status: 'COMPLETED', label: 'Reward released' },
+  { status: 'requested', label: 'Requested' },
+  { status: 'accepted', label: 'Accepted' },
+  { status: 'in_progress', label: 'Paid into escrow' },
+  { status: 'completed', label: 'Reward released' },
 ]
 
 const OFF_TRACK = {
-  DISPUTED: 'Disputed: an admin is deciding',
-  CANCELLED: 'Cancelled',
-  REFUNDED: 'Refunded',
+  rejected: 'Declined',
+  cancelled: 'Cancelled',
 }
 
-function AcceptanceSteps({ status }) {
+function AcceptanceSteps({ status, refunded }) {
   if (OFF_TRACK[status]) {
     return (
       <p className="inline-block rounded-full bg-[#b83f45]/15 px-3 py-1 text-xs font-bold text-[#b83f45]">
         {OFF_TRACK[status]}
+        {refunded && ' · payment refunded'}
       </p>
     )
   }

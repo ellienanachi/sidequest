@@ -1,5 +1,5 @@
 // QuestStrip: the quest this chat is about, shown at the top of the chat.
-import { peso, titleCase } from '../../utils/format.js'
+import { peso, statusLabel } from '../../utils/format.js'
 
 function QuestStrip({ conversation }) {
   const deadline = new Date(conversation.questDeadline).toLocaleDateString([], {
@@ -20,7 +20,8 @@ function QuestStrip({ conversation }) {
       <div className="text-right">
         <p className="font-bold">{peso(conversation.questReward)}</p>
         <p className="text-xs opacity-80">
-          {titleCase(conversation.questStatus.replace('_', ' '))}
+          {/* The job's own status (requested, in progress...) says more than the quest's. */}
+          {statusLabel(conversation.acceptanceStatus || conversation.questStatus)}
         </p>
       </div>
     </div>

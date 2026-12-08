@@ -29,15 +29,22 @@ function AdminReports() {
 
     async function loadNames() {
       try {
-        const [users, acceptanceList] = await Promise.all([getJson('/users'), getJson('/acceptances')])
+        // There's no "every acceptance" endpoint, so collect them quest by quest.
+        const [users, quests] = await Promise.all([getJson('/admin/users'), getJson('/quests')])
+        const perQuest = await Promise.all(quests.map((quest) => getJson('/quest-acceptances/quest/' + quest.id)))
         if (ignore) return
         const names = {}
         users.forEach((user) => {
           names[user.id] = user.fullName
         })
         const byId = {}
-        acceptanceList.forEach((acceptance) => {
-          byId[acceptance.id] = acceptance
+        perQuest.flat().forEach((acceptance) => {
+          const quest = quests.find((q) => q.id === acceptance.questId)
+          byId[acceptance.id] = {
+            questId: acceptance.questId,
+            questTitle: quest ? quest.title : 'Quest #' + acceptance.questId,
+            adventurerName: names[acceptance.adventurerId] || 'User #' + acceptance.adventurerId,
+          }
         })
         setUserNames(names)
         setAcceptances(byId)

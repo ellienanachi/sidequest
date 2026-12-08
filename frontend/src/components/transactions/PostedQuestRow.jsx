@@ -4,16 +4,16 @@ import { peso, shortDate, statusLabel } from '../../utils/format.js'
 const STATUS_NOTE = {
   PENDING: 'Waiting for an admin',
   OPEN: 'On the Quest Board',
-  IN_PROGRESS: 'Someone accepted it',
+  ACCEPTED: 'Someone is doing it',
   COMPLETED: 'Done',
   CANCELLED: 'Cancelled',
   REJECTED: 'Rejected by an admin',
   EXPIRED: 'Deadline passed',
 }
 
-function PostedQuestRow({ quest }) {
+function PostedQuestRow({ quest, requestCount }) {
   const canEdit = quest.status === 'PENDING' || quest.status === 'OPEN'
-  const canRepost = ['COMPLETED', 'EXPIRED', 'CANCELLED'].includes(quest.status)
+  const canRepost = quest.status === 'COMPLETED' || quest.status === 'EXPIRED'
 
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#fbf8f2] px-5 py-4">
@@ -23,6 +23,7 @@ function PostedQuestRow({ quest }) {
         </a>
         <p className="text-sm text-[#6d7660]">
           {peso(quest.reward)} · due {shortDate(quest.deadline)} · {STATUS_NOTE[quest.status] || statusLabel(quest.status)}
+          {requestCount > 0 && ' · ' + requestCount + (requestCount === 1 ? ' new request' : ' new requests')}
         </p>
       </div>
       <div className="flex gap-2">
@@ -32,7 +33,7 @@ function PostedQuestRow({ quest }) {
           </a>
         )}
         {canRepost && (
-          <a href={'#/post?repost=' + quest.id} className="rounded-full bg-[#c8b48a] px-4 py-1.5 text-sm font-semibold text-[#1f3a30] hover:bg-[#b29c6e]">
+          <a href={'#/quests/' + quest.id} className="rounded-full bg-[#c8b48a] px-4 py-1.5 text-sm font-semibold text-[#1f3a30] hover:bg-[#b29c6e]">
             Repost
           </a>
         )}

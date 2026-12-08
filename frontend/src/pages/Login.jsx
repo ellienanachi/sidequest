@@ -1,4 +1,5 @@
-// Login page: POST /api/auth/login with the CIT-U email and password.
+// Login page: POST /api/accounts/login with the CIT-U email and password.
+// The backend starts a session (a cookie) and answers with the account.
 import { useState } from 'react'
 import { logIn } from '../currentUser.js'
 import { postJson } from '../utils/api.js'
@@ -16,9 +17,9 @@ function Login() {
     setBusy(true)
     setError('')
     try {
-      const user = await postJson('/auth/login', { email: loginEmail, password: loginPassword })
+      const user = await postJson('/accounts/login', { email: loginEmail, password: loginPassword })
       // Admins land on their approval queue, students on the Quest Board.
-      logIn(user.id, user.role === 'ADMIN' ? '#/admin/quests' : '#/')
+      logIn(user, user.role === 'ADMIN' ? '#/admin/quests' : '#/')
     } catch (err) {
       setError(err.message)
       setBusy(false)
