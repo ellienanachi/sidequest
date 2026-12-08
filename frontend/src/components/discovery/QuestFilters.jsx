@@ -2,10 +2,11 @@
 // "Near me" fills in the location you set on your profile.
 // The parent owns the values; this component only draws them and reports changes.
 import { peso, titleCase } from '../../utils/format.js'
+import { SIZES } from '../../utils/lookups.js'
 
 const FIELD = 'rounded-full border border-[#c8b48a] bg-[#fbf8f2] px-4 py-2 text-sm outline-none focus:border-[#1f3a30]'
 
-function QuestFilters({ filters, categories, sizes, nearMe, onChange, onSearch, onClear }) {
+function QuestFilters({ filters, categories, nearMe, onChange, onSearch, onClear }) {
   function handleSubmit(e) {
     e.preventDefault()
     onSearch(filters)
@@ -42,9 +43,9 @@ function QuestFilters({ filters, categories, sizes, nearMe, onChange, onSearch, 
       </select>
       <select value={filters.size} onChange={(e) => handleSelect('size', e.target.value)} className={FIELD}>
         <option value="">Any size</option>
-        {sizes.map((size) => (
+        {SIZES.map((size) => (
           <option key={size.size} value={size.size}>
-            {titleCase(size.size)} ({peso(size.minReward)}–{peso(size.maxReward)})
+            {titleCase(size.size) + ' (' + peso(size.minReward) + (size.maxReward ? '–' + peso(size.maxReward) : '+') + ')'}
           </option>
         ))}
       </select>

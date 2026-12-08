@@ -1,8 +1,10 @@
-// Profile page: fetches GET /api/profiles/{userId} and passes the data down to the profile components.
+// Profile page: fetches GET /api/profiles/{userId}/public (name, rank, reviews) and passes it down.
+// Your own program and year level change with PUT /api/profiles/{userId} (needs the login session).
 // App gives it key={userId}, so opening another profile starts this page fresh.
 import { useEffect, useState } from 'react'
 import { CURRENT_USER_ID } from '../currentUser.js'
-import { getJson, putJson } from '../utils/api.js'
+import { putJson } from '../utils/api.js'
+import { getPublicProfile } from '../utils/lookups.js'
 import ProfileHeader from '../components/profile/ProfileHeader.jsx'
 import AccountNotice from '../components/profile/AccountNotice.jsx'
 import ProfileDetails from '../components/profile/ProfileDetails.jsx'
@@ -12,7 +14,7 @@ import RatingSummary from '../components/profile/RatingSummary.jsx'
 import ReviewList from '../components/profile/ReviewList.jsx'
 import EditProfileForm from '../components/profile/EditProfileForm.jsx'
 
-function Profile({ userId, onMeChange }) {
+function Profile({ userId }) {
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -23,7 +25,7 @@ function Profile({ userId, onMeChange }) {
 
     async function loadProfile() {
       try {
-        const data = await getJson('/profiles/' + userId)
+        const data = await getPublicProfile(userId, true)
         if (!ignore) setProfile(data)
       } catch (err) {
         if (!ignore) setError(err.message)
@@ -48,9 +50,8 @@ function Profile({ userId, onMeChange }) {
   const isMe = profile.userId === CURRENT_USER_ID
 
   async function handleSave(changes) {
-    const user = await putJson('/users/' + userId, changes)
-    setProfile({ ...profile, ...changes, fullName: user.fullName, preferredLocation: user.preferredLocation })
-    onMeChange(user)
+    const saved = await putJson('/profiles/' + userId, changes)
+    setProfile({ ...profile, program: saved.program, yearLevel: saved.yearLevel })
     setEditing(false)
   }
 

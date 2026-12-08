@@ -1,20 +1,18 @@
-// Alerts page (Objective 3): GET /api/notifications, newest first.
-// Opening it marks them all read (POST /api/notifications/read), which clears the badge.
+// Alerts page (Objective 3): GET /api/notifications/user/{you}, newest first.
+// Opening it marks each new one read (PATCH /api/notifications/{id}/read), which clears the badge.
 import { useEffect, useState } from 'react'
 import { CURRENT_USER_ID } from '../currentUser.js'
-import { getJson, postJson } from '../utils/api.js'
+import { getJson, patchJson } from '../utils/api.js'
 import { dateTime } from '../utils/format.js'
 
 const ICONS = {
-  QUEST_ALERT: '📣',
-  QUEST_APPROVED: '✅',
-  QUEST_REJECTED: '⛔',
-  QUEST_ACCEPTED: '🤝',
-  QUEST_FUNDED: '🔒',
-  QUEST_DONE: '📦',
-  QUEST_COMPLETED: '🏁',
-  QUEST_CANCELLED: '✖️',
-  PAYMENT: '💸',
+  quest_approved: '✅',
+  quest_rejected: '⛔',
+  quest_requested: '🙋',
+  quest_accepted: '🤝',
+  quest_in_progress: '🔒',
+  quest_completed: '🏁',
+  quest_cancelled: '✖️',
 }
 
 function Notifications() {
@@ -27,11 +25,9 @@ function Notifications() {
 
     async function loadAlerts() {
       try {
-        const data = await getJson('/notifications?userId=' + CURRENT_USER_ID)
+        const data = await getJson('/notifications/user/' + CURRENT_USER_ID)
         if (!ignore) setAlerts(data)
-        if (data.some((alert) => !alert.read)) {
-          await postJson('/notifications/read', { userId: CURRENT_USER_ID })
-        }
+        await Promise.all(data.filter((alert) => !alert.read).map((alert) => patchJson('/notifications/' + alert.id + '/read')))
       } catch (err) {
         if (!ignore) setError(err.message)
       }
@@ -51,7 +47,7 @@ function Notifications() {
       {error && <p className="text-[#b83f45]">{error}</p>}
       {!loading && !error && alerts.length === 0 && (
         <p className="rounded-2xl border-2 border-dashed border-[#c8b48a] p-10 text-center text-[#7f8b6a]">
-          No alerts yet. Follow a category on the <a href="#/saved" className="underline">Saved</a> page to hear about new quests.
+          No alerts yet. You hear here when someone asks for your quest, accepts you, or an admin checks your quest.
         </p>
       )}
       <ul className="flex flex-col gap-2">
@@ -66,7 +62,7 @@ function Notifications() {
               <p className="mt-1 text-xs text-[#7f8b6a]">
                 {dateTime(alert.createdAt)}
                 {!alert.read && ' · new'}
-                {alert.questId && (
+                {alert.questId > 0 && (
                   <>
                     {' · '}
                     <a href={'#/quests/' + alert.questId} className="font-semibold text-[#1f3a30] underline">

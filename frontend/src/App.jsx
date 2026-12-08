@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { CURRENT_USER_ID, logOut } from './currentUser.js'
-import { getJson } from './utils/api.js'
+import { CURRENT_USER, CURRENT_USER_ID, saveUser } from './currentUser.js'
+import { getPublicProfile } from './utils/lookups.js'
 import NavBar from './components/NavBar.jsx'
 import Login from './pages/Login.jsx'
 import SignUp from './pages/SignUp.jsx'
@@ -10,10 +10,8 @@ import PostQuest from './pages/PostQuest.jsx'
 import MyQuests from './pages/MyQuests.jsx'
 import SavedQuests from './pages/SavedQuests.jsx'
 import Notifications from './pages/Notifications.jsx'
-import GuildPass from './pages/GuildPass.jsx'
 import Messages from './pages/Messages.jsx'
 import Profile from './pages/Profile.jsx'
-import VerifyStudent from './pages/VerifyStudent.jsx'
 import AdminOnly from './components/admin/AdminOnly.jsx'
 import AdminReports from './pages/AdminReports.jsx'
 import AdminQuestApproval from './pages/AdminQuestApproval.jsx'
@@ -47,22 +45,19 @@ function pickPage({ parts, query }, me, onMeChange) {
       return { page: <QuestDetails key={questId} questId={questId} me={me} onMeChange={onMeChange} />, activePage: 'board' }
     }
     case 'post': {
-      // #/post is a new quest, #/post?edit=4 edits quest 4, #/post?repost=4 posts quest 4 again.
+      // #/post is a new quest, #/post?edit=4 edits quest 4.
       const editId = toId(query.get('edit'))
-      const repostId = toId(query.get('repost'))
       return {
-        page: <PostQuest key={query.toString()} me={me} editId={editId} repostId={repostId} />,
+        page: <PostQuest key={query.toString()} me={me} editId={editId} onMeChange={onMeChange} />,
         activePage: 'post',
       }
     }
     case 'my-quests':
-      return { page: <MyQuests me={me} onMeChange={onMeChange} />, activePage: 'my-quests' }
+      return { page: <MyQuests me={me} />, activePage: 'my-quests' }
     case 'saved':
       return { page: <SavedQuests />, activePage: 'saved' }
     case 'alerts':
       return { page: <Notifications />, activePage: 'alerts' }
-    case 'guild-pass':
-      return { page: <GuildPass me={me} onMeChange={onMeChange} />, activePage: '' }
     case 'messages': {
       // key: a new #/messages?quest=… address starts the page fresh with that chat open.
       const questId = toId(query.get('quest'))
@@ -75,12 +70,10 @@ function pickPage({ parts, query }, me, onMeChange) {
       // #/profile is your own profile, #/profile/3 is Carlo's.
       const userId = toId(second) || CURRENT_USER_ID
       return {
-        page: <Profile key={userId} userId={userId} onMeChange={onMeChange} />,
+        page: <Profile key={userId} userId={userId} />,
         activePage: userId === CURRENT_USER_ID ? 'profile' : '',
       }
     }
-    case 'verify':
-      return { page: <VerifyStudent me={me} />, activePage: 'verify' }
     case 'admin': {
       const adminPages = {
         quests: <AdminQuestApproval />,
@@ -98,11 +91,11 @@ function pickPage({ parts, query }, me, onMeChange) {
 }
 
 // The root component. Without a login it shows the login or sign-up page.
-// With one, it loads your account (energy, status, tier) and picks the page from the address,
-// e.g. http://localhost:5173/#/messages.
+// With one, "me" is the account from the login answer (kept in the browser, see currentUser.js),
+// and the page comes from the address, e.g. http://localhost:5173/#/messages.
 function App() {
   const [hash, setHash] = useState(window.location.hash)
-  const [me, setMe] = useState(null)
+  const [me, setMe] = useState(CURRENT_USER)
 
   useEffect(() => {
     function handleHashChange() {
@@ -116,27 +109,32 @@ function App() {
     }
   }, [])
 
-  // Your account again on every page change, so energy and status stay up to date.
+  // The account status again on every page change, so a suspension shows up without logging out.
+  // There's no "GET my account" endpoint, so it comes from the public profile.
   useEffect(() => {
     if (!CURRENT_USER_ID) return
     let ignore = false
 
-    async function loadMe() {
+    async function loadStatus() {
       try {
-        const data = await getJson('/users/' + CURRENT_USER_ID)
-        if (!ignore) setMe(data)
-      } catch (err) {
-        // The sample database starts fresh on every backend restart, so a new account can vanish.
-        if (err.message.endsWith('not found')) logOut()
-        // Otherwise the pages show their own error (e.g. the server is down).
+        const profile = await getPublicProfile(CURRENT_USER_ID, true)
+        if (!ignore) setMe((old) => (old.status === profile.accountStatus ? old : { ...old, status: profile.accountStatus }))
+      } catch {
+        // The pages show their own error (e.g. the server is down).
       }
     }
 
-    loadMe()
+    loadStatus()
     return () => {
       ignore = true
     }
   }, [hash])
+
+  // A page changed the account (e.g. energy after posting): keep it for the next page load too.
+  function handleMeChange(next) {
+    saveUser(next)
+    setMe(next)
+  }
 
   const route = readRoute(hash)
 
@@ -149,7 +147,7 @@ function App() {
     )
   }
 
-  const { page, activePage } = pickPage(route, me, setMe)
+  const { page, activePage } = pickPage(route, me, handleMeChange)
 
   return (
     <div className="min-h-screen bg-[#f4efe6] text-[#1f2a24]">

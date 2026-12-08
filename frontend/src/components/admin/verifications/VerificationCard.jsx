@@ -1,8 +1,8 @@
-// VerificationCard: one student ID check (name, student number, photo) with Approve and Reject.
+// VerificationCard: one student ID check (name, email, photo) with Approve and Reject.
 import { useState } from 'react'
-import { dateTime, statusLabel } from '../../../utils/format.js'
+import { dateTime } from '../../../utils/format.js'
 
-function VerificationCard({ verification, onDecide }) {
+function VerificationCard({ verification, user, onDecide }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [photoBroken, setPhotoBroken] = useState(false)
@@ -11,19 +11,20 @@ function VerificationCard({ verification, onDecide }) {
     setBusy(true)
     setError('')
     try {
-      await onDecide(verification.id, action)
+      await onDecide(verification, action)
     } catch (err) {
       setError(err.message)
-      setBusy(false)
     }
+    setBusy(false)
   }
 
   const isPending = verification.status === 'PENDING'
+  const fullName = user ? user.fullName : 'User #' + verification.userId
 
   return (
     <li className="flex flex-wrap gap-5 rounded-2xl bg-[#fbf8f2] p-5">
       <a
-        href={verification.idPhotoUrl}
+        href={verification.photoUrl}
         target="_blank"
         rel="noreferrer"
         className="grid h-32 w-48 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#efe6d6] text-center text-xs text-[#7f8b6a]"
@@ -33,12 +34,12 @@ function VerificationCard({ verification, onDecide }) {
           <span className="p-3">
             No preview for this photo link
             <br />
-            <span className="break-all">{verification.idPhotoUrl}</span>
+            <span className="break-all">{verification.photoUrl}</span>
           </span>
         ) : (
           <img
-            src={verification.idPhotoUrl}
-            alt={'Student ID of ' + verification.fullName}
+            src={verification.photoUrl}
+            alt={'Student ID of ' + fullName}
             onError={() => setPhotoBroken(true)}
             className="h-full w-full object-cover"
           />
@@ -47,15 +48,10 @@ function VerificationCard({ verification, onDecide }) {
 
       <div className="min-w-[200px] flex-1">
         <a href={'#/profile/' + verification.userId} className="text-lg font-semibold text-[#1f3a30] hover:underline">
-          {verification.fullName}
+          {fullName}
         </a>
-        <p className="text-sm">
-          Student ID: <span className="font-mono font-semibold">{verification.studentId}</span>
-        </p>
-        <p className="mt-1 text-xs text-[#7f8b6a]">
-          Sent {dateTime(verification.submittedAt)}
-          {!isPending && ' · ' + statusLabel(verification.status) + ' ' + dateTime(verification.reviewedAt)}
-        </p>
+        {user && <p className="text-sm">{user.email}</p>}
+        <p className="mt-1 text-xs text-[#7f8b6a]">Sent {dateTime(verification.submittedAt)}</p>
 
         {isPending && (
           <div className="mt-3 flex flex-wrap gap-2">
@@ -73,7 +69,7 @@ function VerificationCard({ verification, onDecide }) {
               onClick={() => decide('reject')}
               className="rounded-full px-5 py-2 text-sm font-semibold text-[#b83f45] hover:bg-[#b83f45]/10 disabled:opacity-40"
             >
-              Reject (they can resend)
+              Reject
             </button>
           </div>
         )}

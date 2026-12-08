@@ -37,7 +37,7 @@ function UserRow({ user, onAction }) {
         </a>
         {isAdmin && <span className="ml-2 text-xs font-bold text-[#7f8b6a]">ADMIN</span>}
         <p className="text-xs text-[#6d7660]">
-          {user.studentId} · {user.email}
+          {user.email}
         </p>
       </div>
 

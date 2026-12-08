@@ -6,7 +6,7 @@ const ACCOUNTS = [
   { email: 'juan.delacruz@cit.edu', name: 'Juan Dela Cruz', role: 'Student: has quests, chats and reviews' },
   { email: 'mary.mendoza@cit.edu', name: 'Mary Mendoza', role: 'Student: quest giver' },
   { email: 'carlo.dizon@cit.edu', name: 'Carlo Dizon', role: 'Student: adventurer on Juan’s quest' },
-  { email: 'nico.santos@cit.edu', name: 'Nico Santos', role: 'New student: ID not checked yet' },
+  { email: 'bea.cruz@cit.edu', name: 'Bea Cruz', role: 'Student: has a quest waiting for approval' },
   { email: 'admin@cit.edu', name: 'SideQuest Admin', role: 'Admin: approvals, reports, users, IDs' },
 ]
 
@@ -18,6 +18,7 @@ function DemoAccounts({ onPick, busy }) {
       <h2 className="font-display text-lg font-black text-[#1f3a30]">SAMPLE ACCOUNTS</h2>
       <p className="mb-3 text-sm text-[#6d7660]">
         Test data only. They all use the password <code className="font-semibold">{DEMO_PASSWORD}</code>.
+        Nico Santos (nico.santos@cit.edu) can’t log in yet: his student ID is waiting in the admin’s Student IDs page.
       </p>
       <ul className="flex flex-col gap-2">
         {ACCOUNTS.map((account) => (

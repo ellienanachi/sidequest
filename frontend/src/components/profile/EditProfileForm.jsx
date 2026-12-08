@@ -1,13 +1,11 @@
-// EditProfileForm: change your name, program, year level and usual location (PUT /api/users/{id}).
+// EditProfileForm: change your program and year level (PUT /api/profiles/{id}).
 import { useState } from 'react'
 import TextField from '../account/TextField.jsx'
 
 function EditProfileForm({ profile, onSave, onCancel }) {
   const [form, setForm] = useState({
-    fullName: profile.fullName,
     program: profile.program || '',
     yearLevel: profile.yearLevel ? String(profile.yearLevel) : '',
-    preferredLocation: profile.preferredLocation || '',
   })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -21,7 +19,7 @@ function EditProfileForm({ profile, onSave, onCancel }) {
     setBusy(true)
     setError('')
     try {
-      await onSave({ ...form, yearLevel: form.yearLevel ? Number(form.yearLevel) : null })
+      await onSave({ program: form.program.trim(), yearLevel: Number(form.yearLevel) })
     } catch (err) {
       setError(err.message)
       setBusy(false)
@@ -31,17 +29,10 @@ function EditProfileForm({ profile, onSave, onCancel }) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4 rounded-2xl bg-[#fbf8f2] p-6">
       <h2 className="font-display text-xl font-black text-[#1f3a30]">EDIT PROFILE</h2>
-      <TextField label="Full name" value={form.fullName} onChange={setField('fullName')} required />
       <div className="grid grid-cols-2 gap-3">
-        <TextField label="Program" value={form.program} onChange={setField('program')} placeholder="BSIT" />
-        <TextField label="Year level" type="number" min={1} max={5} value={form.yearLevel} onChange={setField('yearLevel')} />
+        <TextField label="Program" value={form.program} onChange={setField('program')} placeholder="BSIT" required />
+        <TextField label="Year level" type="number" min={1} max={5} value={form.yearLevel} onChange={setField('yearLevel')} required />
       </div>
-      <TextField
-        label="Where you usually are"
-        value={form.preferredLocation}
-        onChange={setField('preferredLocation')}
-        hint="Used for the “Near me” filter on the Quest Board"
-      />
       {error && <p className="text-sm text-[#b83f45]">{error}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="rounded-full px-4 py-2 text-sm hover:bg-[#efe6d6]">

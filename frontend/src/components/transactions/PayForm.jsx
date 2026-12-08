@@ -1,23 +1,20 @@
-// PayForm: pick GCash, Maya or QR Ph and pay. Shows the amount plus that method's fee.
-// Used to fund a quest's escrow and to buy a Guild Pass. No real money moves:
-// the backend uses a simulated payment gateway.
+// PayForm: pick GCash, Maya, QR Ph or cash on delivery and pay the reward into escrow.
+// No real money moves: the backend only records the payment and its status.
 import { useState } from 'react'
 import { peso } from '../../utils/format.js'
 
-// The same stand-in rates as RewardRules on the backend.
+// Riley's PaymentService accepts these methods.
 const METHODS = [
-  { value: 'GCASH', label: 'GCash', rate: 0.025 },
-  { value: 'MAYA', label: 'Maya', rate: 0.02 },
-  { value: 'QR_PH', label: 'QR Ph', rate: 0.015 },
+  { value: 'gcash', label: 'GCash' },
+  { value: 'maya', label: 'Maya' },
+  { value: 'qrph', label: 'QR Ph' },
+  { value: 'cod', label: 'Cash' },
 ]
 
 function PayForm({ amount, buttonLabel, onPay, onCancel }) {
-  const [method, setMethod] = useState('GCASH')
+  const [method, setMethod] = useState('gcash')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-
-  const rate = METHODS.find((m) => m.value === method).rate
-  const fee = Math.round(Number(amount) * rate * 100) / 100
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -56,7 +53,7 @@ function PayForm({ amount, buttonLabel, onPay, onCancel }) {
         ))}
       </div>
       <p className="mt-3 text-[#6d7660]">
-        {peso(amount)} + {peso(fee)} processing fee = <strong className="text-[#1f3a30]">{peso(Number(amount) + fee)}</strong>
+        <strong className="text-[#1f3a30]">{peso(amount)}</strong> waits in escrow until you confirm the work.
         <br />
         Test mode: no real money moves.
       </p>

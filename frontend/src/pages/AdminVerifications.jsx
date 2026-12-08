@@ -1,6 +1,7 @@
-// Admin Student IDs page: GET /api/verifications by status, approve or reject with adminId.
+// Admin Student IDs page: GET /api/verifications (every check, needs the admin's login session),
+// then approve or reject. Approving makes the account ACTIVE so it can log in.
+// The names come from GET /api/admin/users.
 import { useEffect, useState } from 'react'
-import { CURRENT_USER_ID } from '../currentUser.js'
 import { getJson, postJson } from '../utils/api.js'
 import AdminTabs from '../components/admin/AdminTabs.jsx'
 import VerificationCard from '../components/admin/verifications/VerificationCard.jsx'
@@ -14,6 +15,7 @@ const TABS = [
 function AdminVerifications() {
   const [status, setStatus] = useState('PENDING')
   const [verifications, setVerifications] = useState([])
+  const [users, setUsers] = useState({}) // user id -> { fullName, email }
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -23,11 +25,14 @@ function AdminVerifications() {
 
     async function loadVerifications() {
       try {
-        const data = await getJson('/verifications?status=' + status)
-        if (!ignore) {
-          setVerifications(data)
-          setError('')
-        }
+        const [data, userList] = await Promise.all([getJson('/verifications'), getJson('/admin/users')])
+        if (ignore) return
+        const byId = {}
+        userList.forEach((user) => {
+          byId[user.id] = user
+        })
+        setUsers(byId)
+        setVerifications(data)
       } catch (err) {
         if (!ignore) setError(err.message)
       }
@@ -38,30 +43,31 @@ function AdminVerifications() {
     return () => {
       ignore = true
     }
-  }, [status])
+  }, [])
 
   function handleTab(next) {
-    if (next === status) return
-    setLoading(true)
     setNotice('')
     setStatus(next)
   }
 
-  async function handleDecide(verificationId, action) {
-    const result = await postJson('/verifications/' + verificationId + '/' + action, { adminId: CURRENT_USER_ID })
-    setVerifications(verifications.filter((v) => v.id !== verificationId))
+  async function handleDecide(verification, action) {
+    const result = await postJson('/verifications/' + verification.id + '/' + action)
+    setVerifications(verifications.map((v) => (v.id === verification.id ? { ...v, status: result.status } : v)))
+    const name = users[verification.userId] ? users[verification.userId].fullName : 'The student'
     setNotice(
       action === 'approve'
-        ? result.fullName + ' is verified. Their account is active now.'
-        : result.fullName + '’s photo was rejected. They can send a new one.'
+        ? name + ' is verified. Their account is active now, so they can log in.'
+        : name + '’s ID photo was rejected.'
     )
   }
+
+  const shown = verifications.filter((v) => v.status === status)
 
   return (
     <main className="mx-auto max-w-[1040px] p-4 md:p-10">
       <h1 className="font-display text-4xl font-black text-[#1f3a30]">STUDENT IDS</h1>
       <p className="mt-1 mb-6 text-[#6d7660]">
-        Compare each photo with the student number. Approving makes the account active.
+        Check each photo against the name and CIT-U email. Approving lets the student log in.
       </p>
 
       <div className="mb-5">
@@ -71,13 +77,18 @@ function AdminVerifications() {
       {notice && <p className="mb-4 rounded-xl bg-[#1f3a30] px-4 py-3 text-sm text-[#f4efe6]">{notice}</p>}
       {loading && <p className="text-[#7f8b6a]">Loading...</p>}
       {!loading && error && <p className="text-[#b83f45]">{error}</p>}
-      {!loading && !error && verifications.length === 0 && (
+      {!loading && !error && shown.length === 0 && (
         <p className="rounded-2xl border-2 border-dashed border-[#c8b48a] p-10 text-center text-[#7f8b6a]">Nothing here.</p>
       )}
-      {!loading && !error && verifications.length > 0 && (
+      {!loading && !error && shown.length > 0 && (
         <ul className="flex flex-col gap-3">
-          {verifications.map((verification) => (
-            <VerificationCard key={verification.id} verification={verification} onDecide={handleDecide} />
+          {shown.map((verification) => (
+            <VerificationCard
+              key={verification.id}
+              verification={verification}
+              user={users[verification.userId]}
+              onDecide={handleDecide}
+            />
           ))}
         </ul>
       )}
